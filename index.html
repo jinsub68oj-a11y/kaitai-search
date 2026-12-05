@@ -277,6 +277,15 @@ h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:0}
 .stats--compact{grid-template-columns:repeat(5,1fr);gap:6px}
 .funnel-card{padding:10px;background:var(--surface-2)}
 .funnel-card .stat--sm{background:var(--surface)}
+.plist{padding:0;overflow:hidden}
+.plist__row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;cursor:pointer;border-top:1px solid var(--border);transition:background .12s ease}
+.plist__row:first-child{border-top:0}
+.plist__row:hover,.plist__row:active{background:var(--surface-2)}
+.plist__co{font-weight:700;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist__amt{font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}
+.plist__rate{font-weight:700;font-size:11px;opacity:.8}
+.dash-newbtn{width:76px;height:76px;min-height:0;padding:0;margin:0 0 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:16px;font-size:12px;font-weight:800;line-height:1.1}
+.dash-newbtn svg{width:22px;height:22px}
 .stat--sm{padding:7px 9px}
 .stat--sm .stat__label{font-size:10.5px}
 .stat--sm .stat__value{font-size:17px;margin-top:1px}
@@ -409,6 +418,11 @@ textarea.input{min-height:74px;resize:vertical;line-height:1.5}
 .input::placeholder,textarea.input::placeholder{color:var(--muted);opacity:.65}
 .datewrap{display:block;width:100%}
 .datewrap .datein{width:100%;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.datewrap--pick{position:relative}
+.datewrap--pick .datein{padding-right:48px}
+.datepick{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:10px;color:var(--primary);background:var(--primary-weak);overflow:hidden;cursor:pointer}
+.datepick svg{width:19px;height:19px;pointer-events:none}
+.datepick__in{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;border:0;padding:0;margin:0}
 .filterbar .datewrap{min-width:150px;max-width:190px;flex:0 0 auto}
 .select{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7480' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");background-repeat:no-repeat;background-position:right 11px center;padding-right:34px}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -875,6 +889,7 @@ tr.row-pr--low>td:first-child{box-shadow:inset 3px 0 0 #7d8896}
     <g id="i-mail"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="3 6 12 13 21 6"/></g>
     <g id="i-pin"><path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></g>
     <g id="i-star"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></g>
+    <g id="i-calendar"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/><line x1="3" y1="10" x2="21" y2="10"/></g>
     <g id="i-clipboard"><rect x="7" y="3" width="10" height="4" rx="1"/><path d="M7 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/></g>
   </defs>
 </svg>
@@ -882,9 +897,45 @@ tr.row-pr--low>td:first-child{box-shadow:inset 3px 0 0 #7d8896}
 <script>
 (function(){
 "use strict";
-var APP_BUILD = "2026-10-01 r148";
+var APP_BUILD = "2026-12-06 r157";
 // アップデート後の初回起動に「更新しました」で見せる変更点（今回ぶんだけでOK）
 var WHATS_NEW = {
+  "2026-12-06 r157": [
+    "案件一覧を「会社名・ステータス・提示金額」の1行リストにしました",
+    "「成約」を押すと、続けて解体予定日と入金・支払の予定を入れる画面が出ます（あとからでもOK）",
+    "ホームのバックアップの帯の「今すぐ保存」で、設定画面に行かずその場で保存できます"
+  ],
+  "2026-12-06 r156": [
+    "資金繰りをシンプルにしました。上に「今の現金」と「3ヶ月後の見込み」、通帳・手元の現金の入力、その下に月ごとの月末残高だけを表示します。月をタップするとその月の入金・支払の明細が開きます。表や基準日はなくしました"
+  ],
+  "2026-12-06 r155": [
+    "営業分析をシンプルにしました。上に「成約率」「平均利益」「受注まで（日数）」の3つ、下に「商談の流れ（案件登録→見積提出→成約）」だけを表示します。経路別・見込み度別の成果、失注理由、失注の振り返りはなくしました"
+  ],
+  "2026-12-06 r154": [
+    "案件詳細の「物件情報」「金額管理」「入金・支払の予定」「書類・写真」は、1つ開くと、開いていた方が自動で閉じるようにしました"
+  ],
+  "2026-12-06 r153": [
+    "案件詳細の営業ステータスから、「進捗の履歴」をなくしました"
+  ],
+  "2026-12-06 r152": [
+    "利益管理画面をシンプルにしました。上に「確定利益（成約）」と「見込利益（進行中）」の2つだけ、下に案件ごとの利益が1本のリストで並びます（進行中／成約で切り替え）。表や月別グラフ、提示金額・原価の内訳はなくしました",
+    "ホームの「バックアップのおすすめ」を、小さな帯に縮めました"
+  ],
+  "2026-12-06 r151": [
+    "営業ステータスを「新規 → 見積提出 → 成約」の流れにしました。登録した案件は「新規」で、見積を出したら［見積提出］、決まったら［成約］のボタンで進めます。それぞれ［1つ戻す］で戻せます",
+    "前回のアップデートで一律に「見積提出」に寄せていた案件は、見積提出の記録がないものを「新規」に戻しました（案件のデータは消えていません）"
+  ],
+  "2026-12-06 r150": [
+    "日付の入力欄の右に、カレンダーのボタンを追加しました。タップするとスマホ（iPhoneなど）のホイール式の日付選択で選べます（これまでの直接入力もそのまま使えます）",
+    "入金・支払の予定から「標準プランを作成」をなくしました"
+  ],
+  "2026-12-06 r149": [
+    "営業ステータスを「見積提出 → 成約」だけにしました。登録した案件は最初から「見積提出」です（失注・保留・初回接触・見積依頼は廃止。今までの案件は見積提出に寄せ、データは消していません）",
+    "ホームの「案件」カードをなくし、集計期間は「案件数」と「成約待ち」だけを表示。集計期間の下に小さな「案件登録」ボタンを追加し、下のタブの「登録」はなくしました",
+    "案件一覧から、検索・絞り込み・並び替えをなくしました。一覧には成約待ちの案件が並びます（成約した案件は下のボタンから）",
+    "案件詳細から、連絡ログ・次回追客・見込み度をなくしました。基本情報は、会社名・担当者・電話・メール・現場住所だけです",
+    "案件登録の画面から、発見経路・物件価格・URL・引き渡し方法・取引態様・メモ・見込み度をなくしました"
+  ],
   "2026-10-01 r148": [
     "新規登録した案件は、最初から「追客なし」にしました（追客で管理したい時は案件詳細でオフにできます）",
     "「追客管理」「シミュレーション」のタブを廃止しました",
@@ -1210,17 +1261,17 @@ var WHATS_NEW = {
 /* ============================================================
    Constants  (lib/constants.ts)
    ============================================================ */
+// r149/r151: 営業ステータスは「新規 → 見積提出 → 成約」だけ（初回接触・見積依頼・失注・保留は廃止。登録した案件は「新規」で、見積を出したら「見積提出」ボタンで進める）
 var PIPELINE = [
   { key:"new",              label:"新規",     dateField:null },
-  { key:"phone_connected",  label:"初回接触", dateField:"phone_connected_on" },
-  { key:"quote_requested",  label:"見積依頼", dateField:"quote_requested_on" },
   { key:"quote_submitted",  label:"見積提出", dateField:"quote_submitted_on" }
 ];
 var STATUS_WON  = { key:"won",  label:"成約", dateField:"won_on" };
+// r149: 失注・保留はUIから廃止。旧データのstatus:"lost"はそのまま保存してあり、ラベルだけ残す（表示する画面は無い）
 var STATUS_LOST = { key:"lost", label:"失注", dateField:"lost_on" };
 var ALL_STATUSES = PIPELINE.concat([STATUS_WON, STATUS_LOST]);
-// r70でパイプラインから削除した段階。連絡ログの過去履歴（「→ ◯◯ に変更」）だけ、ラベルを正しく出すために残す
-var RETIRED_STATUS_LABELS = { survey_scheduled:"現調予定", survey_done:"現調完了", considering:"検討中" };
+// パイプラインから削除した段階。連絡ログの過去履歴（「→ ◯◯ に変更」）だけ、ラベルを正しく出すために残す
+var RETIRED_STATUS_LABELS = { survey_scheduled:"現調予定", survey_done:"現調完了", considering:"検討中", phone_connected:"初回接触", quote_requested:"見積依頼" };
 function statusMeta(key){
   for (var i=0;i<ALL_STATUSES.length;i++) if (ALL_STATUSES[i].key===key) return ALL_STATUSES[i];
   return PIPELINE[0];
@@ -1687,7 +1738,7 @@ var DB = {
       handover:"",              // 引き渡し方法（"更地渡し" | "現況渡し" | ""）
       torihiki:"",              // 取引態様（"専任媒介" | "一般媒介" | ""）
       property_price:null,      // 物件価格（売出価格・円）
-      status:"new", probability:"C",
+      status:"new", probability:"C",   // r151: 登録した案件は「新規」。見積を出したら「見積提出」ボタンで進める
       phone_connected_on:null, quote_requested_on:null, survey_scheduled_on:null,
       survey_done_on:null, quote_submitted_on:null, considering_on:null, won_on:null, lost_on:null,
       amount_presented:null, cost_construction:null, cost_other:null, cost_outsource:null,   // cost_outsource: 外注に出す時に協力会社へ払う額（r105）
@@ -1755,7 +1806,8 @@ var DB = {
     var deal = DB.deal(id); if (!deal) return null;
     var meta = statusMeta(statusKey);
     var patch = { status: statusKey };
-    if (meta.dateField && !deal[meta.dateField]) patch[meta.dateField] = isoToday();
+    // 日付は未入力のときだけ自動で入れる。ただし「新規」から「見積提出」に進めた時は、今日の日付で入れ直す（r149で補った古い日付を使わないため）
+    if (meta.dateField && (!deal[meta.dateField] || (statusKey === "quote_submitted" && deal.status === "new"))) patch[meta.dateField] = isoToday();
     var updated = DB.updateDeal(id, patch);
     DB._addEvent(id, statusKey, patch[meta.dateField] || isoToday());
     return updated;
@@ -1993,6 +2045,26 @@ var DB = {
         changed = true;
       }
     });
+    // r151: 営業ステータスは「新規 → 見積提出 → 成約」だけ。初回接触・見積依頼にいる案件は「新規」へ寄せる
+    //（各段階の日付など既存の値は消さない。失注・保留のデータはそのまま保存＝画面に出さないだけ）
+    deals.forEach(function(d){
+      if (d.status === "phone_connected" || d.status === "quote_requested"){
+        d.status = "new";
+        changed = true;
+      }
+    });
+    // r149で「新規・初回接触・見積依頼」を一律に「見積提出」へ寄せてしまった（＝実際には見積提出の記録が無い）案件を「新規」に戻す。
+    // 見積提出の記録（履歴イベント）と登録時の記録の両方がある案件＝本当に見積提出した案件は、そのまま。
+    var evByDeal = {};
+    read(K.events, []).forEach(function(e){ (evByDeal[e.deal_id] = evByDeal[e.deal_id] || {})[e.status] = true; });
+    deals.forEach(function(d){
+      if (d.status !== "quote_submitted") return;
+      var st = evByDeal[d.id] || {};
+      if (!st.quote_submitted || !st["new"]){
+        d.status = "new";
+        changed = true;
+      }
+    });
     if (changed) writeDeals(deals, "migrate");
     // r64: 新規案件が引き継ぐ「前回使った単価」も、単価マスタの内容から1回だけブートストラップ
     var rawSettings = read(K.settings, {});
@@ -2077,10 +2149,8 @@ var DB = {
       Object.keys(stamps).forEach(function(k){ patch[k] = stamps[k]; });
       if (survey) patch.survey = survey;
       DB.updateDeal(deal.id, patch);
-      // rebuild status events from stamps so funnel/KPIs work
-      PIPELINE.slice(1).forEach(function(st){
-        if (stamps[st.dateField]) DB._addEvent(deal.id, st.key, stamps[st.dateField]);
-      });
+      // rebuild status events from stamps so funnel/KPIs work（r151: 段階は 新規→見積提出→成約。「新規」のイベントは createDeal が作る）
+      if (stamps.quote_submitted_on) DB._addEvent(deal.id, "quote_submitted", stamps.quote_submitted_on);
       if (stamps.won_on) DB._addEvent(deal.id, "won", stamps.won_on);
       if (stamps.lost_on) DB._addEvent(deal.id, "lost", stamps.lost_on);
     });
@@ -2502,6 +2572,11 @@ var Calc = {
       return Object.keys(seen).length;
     }
     var registered = deals.filter(function(d){ return monthly ? inThisMonth(d.created_on) : true; }).length;
+    // r149: 成約待ち＝いま「見積提出」のまま（成約になっていない）案件の数。今月は、見積を出した（登録した）のが今月のもの
+    var pending = deals.filter(function(d){
+      if (d.status !== "quote_submitted") return false;
+      return monthly ? inThisMonth(d.quote_submitted_on || d.created_on) : true;
+    }).length;
     var phone = evCount("phone_connected");
     var quoteReq = evCount("quote_requested");
     var quoteSub = evCount("quote_submitted");
@@ -2524,7 +2599,7 @@ var Calc = {
     });
 
     return {
-      registered:registered, phone:phone, quoteReq:quoteReq,
+      registered:registered, pending:pending, phone:phone, quoteReq:quoteReq,
       quoteSub:quoteSub, won:won, lost:lost, winRate:winRate,
       estProfit: hasEst ? estProfit : null,
       confProfit: hasConf ? confProfit : null
@@ -2533,11 +2608,10 @@ var Calc = {
 
   funnel: function(scope){
     var k = Calc.kpis(scope);
+    // r149: 営業ステータスが「見積提出→成約」だけになったので、流れも案件登録→見積提出→成約の3段階
     var stages = [
       { name:"案件登録", count:k.registered },
-      { name:"初回接触", count:k.phone,    conv:k.registered ? k.phone/k.registered : null, convLabel:"接触率" },
-      { name:"見積依頼", count:k.quoteReq, conv:k.phone ? k.quoteReq/k.phone : null,        convLabel:"見積依頼率" },
-      { name:"見積提出", count:k.quoteSub, conv:k.quoteReq ? k.quoteSub/k.quoteReq : null,   convLabel:"見積提出率" },
+      { name:"見積提出", count:k.quoteSub, conv:k.registered ? k.quoteSub/k.registered : null, convLabel:"見積提出率" },
       { name:"成約",     count:k.won,      conv:k.quoteSub ? k.won/k.quoteSub : null,        convLabel:"見積→成約率" }
     ];
     var max = Math.max.apply(null, stages.map(function(s){ return s.count; }).concat([1]));
@@ -2778,11 +2852,17 @@ function dateField(label, name, value, opts){
   var disp = isoToDisp(value);
   var idAttr = opts.id ? ' id="'+opts.id+'"' : '';
   var ph = opts.placeholder || "20260905";
+  // r150: 右端のカレンダーボタンから、スマホ（iPhone含む）のホイール式の日付選択で選べるように。直接入力もそのまま使える
+  var pick = opts.bare ? '' :
+    '<span class="datepick" title="カレンダーから選ぶ">'+icon("calendar")+
+      '<input type="date" class="datepick__in" tabindex="-1" aria-label="日付を選ぶ" value="'+esc(value||"")+'">'+
+    '</span>';
   var inner =
-    '<span class="datewrap">'+
+    '<span class="datewrap'+(opts.bare?'':' datewrap--pick')+'">'+
       '<input class="input datein" data-datefor="'+name+'" type="text" inputmode="numeric" '+
         'placeholder="'+esc(ph)+'" value="'+esc(disp)+'" autocomplete="off" spellcheck="false">'+
       '<input type="hidden" data-field="'+name+'"'+idAttr+' value="'+esc(value||"")+'">'+
+      pick+
     '</span>';
   if (opts.bare) return inner;
   return '<label class="field"><span class="field__label">'+esc(label)+'</span>'+inner+
@@ -2795,6 +2875,8 @@ function syncDateField(wrap){
   if (iso === ""){ hid.value = ""; vis.value = ""; }
   else if (iso === null){ vis.value = isoToDisp(hid.value); return false; }
   else { hid.value = iso; vis.value = isoToDisp(iso); }
+  var pk = wrap.querySelector(".datepick__in");
+  if (pk) pk.value = hid.value || "";
   hid.dispatchEvent(new Event("change", { bubbles:true }));
   return true;
 }
@@ -2804,6 +2886,35 @@ function wireDateFields(root){
     if (!vis || w._wired) return; w._wired = true;
     vis.addEventListener("blur", function(){ syncDateField(w); });
     vis.addEventListener("change", function(){ syncDateField(w); });
+    var pk = w.querySelector(".datepick__in");
+    if (pk) pk.addEventListener("change", function(){
+      var hid = w.querySelector('input[type="hidden"]');
+      vis.value = isoToDisp(pk.value);
+      hid.value = pk.value || "";
+      hid.dispatchEvent(new Event("change", { bubbles:true }));
+    });
+  });
+}
+// r154: 折りたたみ（物件情報・金額管理・入金支払・書類写真）は、1つ開くともう片方は自動で閉じる。
+// 各開閉ボタンの既存の処理（開閉のトグル）が先に動いたあとに、開いた側以外を閉じる。画面の最後に1回呼ぶこと。
+function wireAccordion(root){
+  var discs = [].slice.call(root.querySelectorAll(".disclosure"));
+  discs.forEach(function(d){
+    var btn = null;
+    for (var i=0;i<d.children.length;i++){ if (d.children[i].classList && d.children[i].classList.contains("disclosure__btn")){ btn = d.children[i]; break; } }
+    if (!btn) return;
+    btn.addEventListener("click", function(){
+      if (!d.classList.contains("is-open")) return;
+      var closed = false;
+      discs.forEach(function(o){ if (o !== d && o.classList.contains("is-open")){ o.classList.remove("is-open"); closed = true; } });
+      if (closed){
+        // 上の折りたたみが閉じて画面がずれるので、いま開いた方が見える位置に戻す
+        setTimeout(function(){
+          var r = d.getBoundingClientRect();
+          if (r.top < 56 || r.top > window.innerHeight * 0.7) window.scrollTo({ top: window.pageYOffset + r.top - 72, behavior:"smooth" });
+        }, 60);
+      }
+    });
   });
 }
 function setDateField(root, name, iso){
@@ -2813,6 +2924,8 @@ function setDateField(root, name, iso){
   vis.value = isoToDisp(iso);
   var hid = wrap.querySelector('input[type="hidden"]');
   hid.value = iso || "";
+  var pk = wrap.querySelector(".datepick__in");
+  if (pk) pk.value = iso || "";
   hid.dispatchEvent(new Event("change", { bubbles:true }));
 }
 
@@ -3290,18 +3403,12 @@ function heroReportHTML(){
 var dashScope = "all";
 function ViewDashboard(){
   var k = Calc.kpis(dashScope);
-  var prioCands = Calc.topPriority(12);
-  var _td = isoToday();
-  var prioToday  = prioCands.filter(function(d){ return !d.awaiting_reply && !d.no_followup && d.next_follow_on && d.next_follow_on <= _td; }).slice(0, 6);
-  var prioFuture = prioCands.filter(function(d){ return d.awaiting_reply || d.no_followup || !(d.next_follow_on && d.next_follow_on <= _td); }).slice(0, 5);
   var totalDeals = DB.deals().length;
 
+  // r149: 集計期間のタイルは「案件数」と「成約待ち」だけ
   var pipeCards = [
-    { label:"案件登録", value:k.registered },
-    { label:"見積依頼", value:k.quoteReq },
-    { label:"見積提出", value:k.quoteSub },
-    { label:"成約",     value:k.won,  cls:"good" },
-    { label:"失注",     value:k.lost, cls:"bad" }
+    { label:"案件数",   value:k.registered },
+    { label:"成約待ち", value:k.pending }
   ];
 
   var html = "";
@@ -3325,19 +3432,21 @@ function ViewDashboard(){
 
   html +=
     '<div class="page-head only-desktop"><div><h1>ダッシュボード</h1>'+
-    '<p>'+fmtDateFull(isoToday())+' ・ 今日やるべきことを上から順に。</p></div></div>';
+    '<p>'+fmtDateFull(isoToday())+'</p></div></div>';
 
   // バックアップ催促（端末外バックアップから7日以上／未実施のとき）
   (function(){
     var m = {}; try { m = JSON.parse(localStorage.getItem("dcrm.meta")||"{}"); } catch(e){}
     var days = m.lastExport ? daysBetween(m.lastExport, isoToday()) : 999;
     if (DB.deals().length > 0 && days >= 7){
-      html += '<div class="card" style="margin-bottom:14px;border-color:color-mix(in srgb,var(--warning) 45%,var(--border))">'+
-        '<div style="font-weight:800;font-size:13.5px;color:var(--warning)">バックアップのおすすめ</div>'+
-        '<p class="muted" style="font-size:12.5px;margin:6px 0 10px">'+
-          (m.lastExport ? '端末外への書き出しから <b>'+days+'日</b>たっています。' : '端末外へのバックアップが <b>まだありません</b>。')+
-          '端末が変わる・データが消えると戻せません。</p>'+
-        '<button type="button" class="btn btn--soft btn--sm" data-goto-view="/settings">設定でバックアップする</button>'+
+      html += '<div class="card" style="margin-bottom:10px;padding:8px 10px;display:flex;align-items:center;gap:10px;border-color:color-mix(in srgb,var(--warning) 45%,var(--border))">'+
+        '<div style="flex:1;min-width:0">'+
+          '<div style="font-weight:800;font-size:12px;color:var(--warning)">バックアップのおすすめ</div>'+
+          '<div class="muted" style="font-size:11px;line-height:1.35;margin-top:1px">'+
+            (m.lastExport ? '書き出しから <b>'+days+'日</b>たっています' : '端末外のバックアップが <b>まだありません</b>')+
+          '</div>'+
+        '</div>'+
+        '<button type="button" class="btn btn--primary btn--sm" data-act="backup-now" style="flex:0 0 auto;min-height:32px;padding:0 10px;font-size:12px">今すぐ保存</button>'+
       '</div>';
     }
   })();
@@ -3351,12 +3460,15 @@ function ViewDashboard(){
       '<button data-scope="month" class="'+(dashScope==="month"?"is-on":"")+'">今月</button>'+
     '</div></div>';
 
-  html += '<div class="card funnel-card" style="margin-bottom:16px"><div class="stats stats--compact">';
+  html += '<div class="card funnel-card" style="margin-bottom:16px"><div class="stats stats--compact" style="grid-template-columns:repeat(2,minmax(0,1fr))">';
   pipeCards.forEach(function(s, i){
     html += '<div class="stat stat--sm'+(s.cls?' stat--'+s.cls:'')+'"><div class="stat__label">'+esc(s.label)+'</div>'+
       '<div class="stat__value tnum">'+esc(String(s.value))+'</div></div>';
   });
   html += '</div></div>';
+
+  // r149: 案件登録ボタン（下のタブの「登録」をなくした代わり）。集計期間の下に、小さな正方形で
+  html += '<button type="button" class="btn btn--primary dash-newbtn" data-act="new" aria-label="案件を登録">'+icon("plus")+'<span>案件登録</span></button>';
 
   // 今月の目標 達成度
   var st = DB.settings();
@@ -3380,42 +3492,15 @@ function ViewDashboard(){
     html += '</div>';
   }
 
-  // 優先して対応する案件（今日対応 / 今後対応 で分ける）
-  html += '<div class="grid" style="grid-template-columns:1fr;margin-bottom:16px">';
-  html += '<div class="card"><div class="card__head"><div class="card__title">案件</div>'+
-    '<button type="button" class="card__link" data-goto-view="/deals">案件一覧 '+icon("arrow-right")+'</button></div>';
-  function prioRow(d, showFu){
-    var pr = Calc.profit(d);
-    var fu = "";
-    if (d.awaiting_reply) fu = ' <span class="prio__fu" style="color:var(--muted)">折り返し待ち</span>';
-    else if (d.no_followup) fu = ' <span class="prio__fu" style="color:var(--muted)">追客なし</span>';
-    else if (showFu && d.next_follow_on) fu = ' <span class="prio__fu">追客 '+fmtDate(d.next_follow_on)+'</span>';
-    var pbk = Calc.priorityBucket(d);
-    return '<div class="prio__item'+(pbk?' prio__item--'+pbk:'')+'" data-goto="'+d.id+'">'+
-      '<div class="prio__co">'+esc(d.company_name||"（無名）")+'</div>'+
-      '<div class="prio__sub">'+statusBadge(d.status)+' '+probBadge(d.probability)+fu+'</div>'+
-      '<div class="prio__amt" title="'+yen(pr.profit)+'"><span class="prio__amtlab">見込</span>'+yenMan(pr.profit)+'</div>'+
-    '</div>';
-  }
-  if (!prioToday.length && !prioFuture.length){
-    html += '<div class="empty" style="padding:20px">'+icon("check")+'<p style="margin:8px 0 0">対応中の案件はありません</p></div>';
-  } else {
-    if (prioToday.length){
-      html += '<div class="prio__grp">今日対応（'+prioToday.length+'）</div><div class="prio">'+
-        prioToday.map(function(d){ return prioRow(d, false); }).join("")+'</div>';
-    }
-    if (prioFuture.length){
-      html += '<div class="prio__grp"'+(prioToday.length?' style="margin-top:12px"':'')+'>今後対応（'+prioFuture.length+'）</div><div class="prio">'+
-        prioFuture.map(function(d){ return prioRow(d, true); }).join("")+'</div>';
-    }
-  }
-  html += '</div>';
+  // r149: ホームの「案件」カード（優先して対応する案件）は廃止
 
   return {
     title:"ダッシュボード",
     html:html,
     mount:function(root){
       root.querySelectorAll('[data-act="new"]').forEach(function(b){ b.onclick = function(){ navTo("/deals/new"); }; });
+      var bk = root.querySelector('[data-act="backup-now"]');
+      if (bk) bk.onclick = function(){ exportBackup(); render(); };   // r157: 設定画面に行かずその場で保存
       root.querySelectorAll("[data-scope]").forEach(function(b){
         b.onclick = function(){ dashScope = b.getAttribute("data-scope"); render(); };
       });
@@ -3432,172 +3517,39 @@ function ViewDashboard(){
 /* ============================================================
    VIEW: Deal list
    ============================================================ */
-var dealFilters = { q:"", status:"", prob:"", source:"", from:"", to:"", favOnly:false };
-var dealSort = "created_desc";
-var dealsShowLost = false;   // r107: 失注した案件は一覧下部の小さなボタンから開く
-var dealsShowWon = false;    // r108: 成約した案件も同様に下部から開く
-var dealsShowHold = false;   // r115: 保留中の案件も同様に下部から開く
-var dealsShowPending = false; // r133: 成約待ち（見積提出済み）の案件も同様に下部から開く
-var DEAL_SORTS = [
-  { k:"created_desc",  label:"登録が新しい順" },
-  { k:"follow_asc",    label:"次回追客が近い順" },
-  { k:"stale_desc",    label:"放置が長い順" },
-  { k:"amount_desc",   label:"提示金額が高い順" },
-  { k:"profit_desc",   label:"見込利益が高い順" }
-];
+var dealsShowWon = false;    // r108: 成約した案件は一覧下部の小さなボタンから開く
 
+// r149/r151: 検索・絞り込み・並び替え・失注／保留の折りたたみは廃止。
+//       一覧には進行中（新規・見積提出）の案件を、登録が新しい順（お気に入りは上）に並べる。成約した案件だけ下部のボタンから開く。
 function ViewDeals(){
   var deals = DB.deals().slice();
 
-  function pass(d){
-    var f = dealFilters;
-    if (f.q){
-      var q = f.q.toLowerCase().trim();
-      var qDigits = q.replace(/\D/g, "");
-      var hit = (d.company_name||"").toLowerCase().indexOf(q) >= 0
-        || (d.contact_name||"").toLowerCase().indexOf(q) >= 0
-        || (d.site_address||"").toLowerCase().indexOf(q) >= 0
-        || (qDigits.length >= 3 && (d.phone||"").replace(/\D/g,"").indexOf(qDigits) >= 0)
-        || (d.code||"").toLowerCase().indexOf(q) >= 0;
-      if (!hit) return false;
-    }
-    if (f.status && d.status !== f.status) return false;
-    if (f.prob && d.probability !== f.prob) return false;
-    if (f.source && d.source !== f.source) return false;
-    if (f.from && d.created_on < f.from) return false;
-    if (f.to && d.created_on > f.to) return false;
-    if (f.favOnly && !d.favorite) return false;
-    if (d.status === "lost" || d.status === "won") return false;   // 失注・成約は一覧に出さない（下部の各ボタンから開く）
-    if (d.on_hold) return false;   // 保留中も一覧に出さない（下部のボタンから開く・r115）
-    if (d.status === "quote_submitted") return false;   // 成約待ちも一覧に出さない（下部のボタンから開く・r133）
-    return true;
+  function byDateDesc(key){
+    return function(a,b){ return (b[key]||"") < (a[key]||"") ? -1 : (b[key]||"") > (a[key]||"") ? 1 : 0; };
   }
-  var filtered = deals.filter(pass);
-  var lostDeals = deals.filter(function(d){ return d.status === "lost"; })
-    .sort(function(a,b){ return (b.lost_on||"") < (a.lost_on||"") ? -1 : (b.lost_on||"") > (a.lost_on||"") ? 1 : 0; });
-  var wonDeals = deals.filter(function(d){ return d.status === "won"; })
-    .sort(function(a,b){ return (b.won_on||"") < (a.won_on||"") ? -1 : (b.won_on||"") > (a.won_on||"") ? 1 : 0; });
-  var holdDeals = deals.filter(function(d){ return Calc.isActive(d) && d.on_hold; })
-    .sort(function(a,b){ return (b.hold_on||"") < (a.hold_on||"") ? -1 : (b.hold_on||"") > (a.hold_on||"") ? 1 : 0; });
-  var pendingDeals = deals.filter(function(d){ return d.status === "quote_submitted" && !d.on_hold; })   // 成約待ち（r133）
-    .sort(function(a,b){ return (b.quote_submitted_on||"") < (a.quote_submitted_on||"") ? -1 : (b.quote_submitted_on||"") > (a.quote_submitted_on||"") ? 1 : 0; });
-  var sortFns = {
-    created_desc: function(a,b){ return (b.created_on||"") < (a.created_on||"") ? -1 : (b.created_on||"") > (a.created_on||"") ? 1 : 0; },
-    follow_asc: function(a,b){ var av=a.next_follow_on||"9999-99-99", bv=b.next_follow_on||"9999-99-99"; return av<bv?-1:av>bv?1:0; },
-    stale_desc: function(a,b){
-      var aa = Calc.isActive(a), ab = Calc.isActive(b);
-      if (aa !== ab) return aa ? -1 : 1;              // 進行中を先に
-      return (lastContactDays(b)||-1) - (lastContactDays(a)||-1);
-    },
-    amount_desc: function(a,b){ return (num(b.amount_presented)||-1) - (num(a.amount_presented)||-1); },
-    profit_desc: function(a,b){ return (Calc.profit(b).profit==null?-1e15:Calc.profit(b).profit) - (Calc.profit(a).profit==null?-1e15:Calc.profit(a).profit); }
-  };
-  filtered.sort(sortFns[dealSort] || sortFns.created_desc);
-  // お気に入りは（選んだ並び順の中で）常に上に固定
+  var filtered = deals.filter(function(d){ return d.status !== "won" && d.status !== "lost"; }).sort(byDateDesc("created_on"));
+  var pendingCount = filtered.filter(function(d){ return d.status === "quote_submitted"; }).length;
+  // お気に入りは常に上に固定
   filtered = filtered.filter(function(d){ return d.favorite; }).concat(filtered.filter(function(d){ return !d.favorite; }));
+  var wonDeals = deals.filter(function(d){ return d.status === "won"; }).sort(byDateDesc("won_on"));
 
   var html =
-    '<div class="page-head only-desktop"><div><h1>案件一覧</h1><p>'+filtered.length+' / '+(deals.length - lostDeals.length - wonDeals.length - holdDeals.length - pendingDeals.length)+' 件（進行中）</p></div></div>';
-
-  var activeFilterCount = ["status","prob","source","from","to"].filter(function(kk){ return dealFilters[kk]; }).length;
-  html += '<div class="filterbar">'+
-    '<div class="search">'+icon("search")+'<input class="input" id="fq" placeholder="会社名・担当・電話・住所で検索" value="'+esc(dealFilters.q)+'"></div>'+
-    '<select class="select" id="fsort" style="max-width:170px">'+
-      DEAL_SORTS.map(function(o){ return '<option value="'+o.k+'"'+(dealSort===o.k?" selected":"")+'>'+esc(o.label)+'</option>'; }).join("")+
-    '</select>'+
-    '<button type="button" class="favstar favstar--sm'+(dealFilters.favOnly?" is-on":"")+'" id="fFav" title="お気に入りだけ表示" aria-pressed="'+(dealFilters.favOnly?"true":"false")+'">'+icon("star")+'</button>'+
-    '<button class="btn btn--soft btn--sm only-mobile" id="filterToggle">絞り込み'+(activeFilterCount?' <span class="badge" style="--c:var(--primary)">'+activeFilterCount+'</span>':'')+'</button>'+
-    '<div class="filter-more'+(activeFilterCount?' is-open':'')+'" id="filterMore">'+
-      '<select class="select" id="fstatus" style="max-width:150px"><option value="">ステータス：全て</option>'+
-        ALL_STATUSES.filter(function(s){ return s.key !== "lost" && s.key !== "won" && s.key !== "quote_submitted"; }).map(function(s){ return '<option value="'+s.key+'"'+(dealFilters.status===s.key?" selected":"")+'>'+s.label+'</option>'; }).join("")+
-      '</select>'+
-      '<select class="select" id="fprob" style="max-width:130px"><option value="">見込み度：全て</option>'+
-        PROBABILITIES.map(function(p){ return '<option value="'+p.k+'"'+(dealFilters.prob===p.k?" selected":"")+'>'+p.k+'</option>'; }).join("")+
-      '</select>'+
-      '<select class="select" id="fsource" style="max-width:160px"><option value="">経路：全て</option>'+
-        SOURCES.map(function(s){ return '<option'+(dealFilters.source===s?" selected":"")+'>'+esc(s)+'</option>'; }).join("")+
-      '</select>'+
-      dateField(null,"ffrom",dealFilters.from,{bare:true,id:"ffrom",placeholder:"登録日From"})+
-      dateField(null,"fto",dealFilters.to,{bare:true,id:"fto",placeholder:"登録日To"})+
-      '<button class="btn btn--ghost btn--sm" id="fclear">クリア</button>'+
-    '</div>'+
-  '</div>';
+    '<div class="page-head only-desktop"><div><h1>案件一覧</h1><p>'+filtered.length+' 件（うち成約待ち '+pendingCount+' 件）</p></div></div>';
 
   if (!filtered.length){
-    html += '<div class="card"><div class="empty">'+icon("inbox")+'<h3>該当する案件がありません</h3>'+
-      '<p>条件を変えるか、下の「登録」から案件を追加してください。</p></div></div>';
+    html += '<div class="card"><div class="empty">'+icon("inbox")+'<h3>案件がありません</h3>'+
+      '<p>ホームの「案件を登録」から案件を追加してください。</p></div></div>';
   } else {
-    // desktop table
-    html += '<div class="table-wrap only-desktop"><table class="table"><thead><tr>'+
-      '<th>会社名 / 担当</th><th>ステータス</th><th>見込み</th><th class="num">提示金額</th>'+
-      '<th class="num">見込利益</th><th>次回追客</th><th>優先</th></tr></thead><tbody>';
-    var telChip = function(d){
-      var tel = (d.phone||"").replace(/[^\d+]/g,"");
-      return tel ? '<a class="chipbtn" style="min-height:30px;font-size:12px;padding:0 10px;margin-top:6px" href="tel:'+esc(tel)+'">'+icon("phone")+'発信</a>' : '';
-    };
-    var filesChip = function(d){
-      var n = (d.files || []).length;
-      return n ? '<button type="button" class="chipbtn" data-files="'+d.id+'" style="min-height:30px;font-size:12px;padding:0 11px;margin-top:6px;cursor:pointer">'+icon("inbox")+'書類 '+n+'</button>' : '';
-    };
-    filtered.forEach(function(d){
-      var pr = Calc.profit(d);
-      var overdue = d.next_follow_on && d.next_follow_on < isoToday() && Calc.isActive(d) && !d.awaiting_reply && !d.no_followup;
-      var pbkRow = Calc.priorityBucket(d);
-      html += '<tr class="clickable'+(d.favorite?' is-fav':'')+(pbkRow?' row-pr--'+pbkRow:'')+'" data-goto="'+d.id+'">'+
-        '<td><div style="display:flex;gap:8px;align-items:flex-start">'+
-          '<button type="button" class="favstar favstar--sm'+(d.favorite?' is-on':'')+'" data-fav="'+d.id+'" title="お気に入り" aria-pressed="'+(d.favorite?"true":"false")+'">'+icon("star")+'</button>'+
-          '<div><div style="font-weight:800">'+esc(d.company_name||"（無名）")+'</div>'+
-            '<div class="muted" style="font-size:12px">'+esc(d.contact_name||"")+' ・ 登録 '+fmtDate(d.created_on)+'</div>'+
-            '<div class="row" style="gap:6px">'+telChip(d)+filesChip(d)+'</div></div>'+
-        '</div></td>'+
-        '<td>'+statusBadge(d.status)+'</td>'+
-        '<td>'+probBadge(d.probability)+'</td>'+
-        '<td class="num" title="'+yen(d.amount_presented)+'">'+yenMan(d.amount_presented)+'</td>'+
-        '<td class="num" title="'+yen(pr.profit)+'">'+yenMan(pr.profit)+'</td>'+
-        '<td style="white-space:nowrap'+(overdue?';color:var(--danger);font-weight:800':'')+'">'+(d.awaiting_reply?'<span class="muted">折り返し待ち</span>':d.no_followup?'<span class="muted">追客なし</span>':(d.next_follow_on?fmtDate(d.next_follow_on):"—"))+'</td>'+
-        '<td>'+(prioBadge(Calc.priorityBucket(d))||"—")+'</td>'+
-      '</tr>';
-    });
-    html += '</tbody></table></div>';
-
-    // mobile cards
-    html += '<div class="deal-cards only-mobile">';
-    filtered.forEach(function(d){
-      var pr = Calc.profit(d);
-      var overdue = d.next_follow_on && d.next_follow_on < isoToday() && Calc.isActive(d) && !d.awaiting_reply && !d.no_followup;
-      var pbk = Calc.priorityBucket(d);
-      html += '<div class="deal-card'+(d.favorite?' is-fav':'')+(pbk?' deal-card--'+pbk:'')+'" data-goto="'+d.id+'">'+
-        '<div class="deal-card__top">'+
-          '<div><div class="deal-card__co">'+esc(d.company_name||"（無名）")+'</div>'+
-          '<div class="deal-card__meta">'+esc(d.contact_name||"担当者未設定")+' ・ '+esc(sourceLabel(d)||"経路未設定")+' ・ '+fmtDate(d.created_on)+'登録</div></div>'+
-          '<div class="row" style="gap:2px;flex:0 0 auto">'+probBadge(d.probability)+
-            '<button type="button" class="favstar favstar--sm'+(d.favorite?' is-on':'')+'" data-fav="'+d.id+'" title="お気に入り" aria-pressed="'+(d.favorite?"true":"false")+'">'+icon("star")+'</button>'+
-          '</div>'+
-        '</div>'+
-        '<div class="deal-card__row" style="justify-content:flex-start;flex-wrap:wrap;gap:5px">'+statusBadge(d.status)+(prioBadge(Calc.priorityBucket(d))||"")+telChip(d)+filesChip(d)+'</div>'+
-        '<div class="deal-card__row">'+
-          '<span class="muted">提示 '+yenMan(d.amount_presented)+'</span>'+
-          '<span class="deal-card__amt">利益 '+yenMan(pr.profit)+'</span>'+
-          '<span style="white-space:nowrap;'+(overdue?'color:var(--danger);font-weight:800':'color:var(--muted)')+'">'+(d.awaiting_reply?'折り返し待ち':d.no_followup?'追客なし':'追客 '+(d.next_follow_on?fmtDate(d.next_follow_on):"—"))+'</span>'+
-        '</div>'+
-      '</div>';
-    });
-    html += '</div>';
-  }
-
-  // 成約待ちの案件（下部の小さなボタンから開閉・r133）
-  if (pendingDeals.length){
-    html += '<button type="button" class="lost-toggle'+(dealsShowPending?' is-open':'')+'" id="pendingToggle" aria-expanded="'+(dealsShowPending?'true':'false')+'">'+
-      '成約待ちの案件（'+pendingDeals.length+'）'+icon("chevron","chev")+'</button>'+
-      '<div class="lostlist" id="pendingList"'+(dealsShowPending?'':' hidden')+'>'+
-        pendingDeals.map(function(d){
-          var ppr = Calc.profit(d);
-          return '<div class="lostrow" data-goto="'+d.id+'">'+
-            '<span class="lostrow__co">'+esc(d.company_name||"（無名）")+'</span>'+
-            '<span class="lostrow__meta">見込利益 '+yenMan(ppr.profit)+(d.quote_submitted_on?' ・ 提出 '+fmtDate(d.quote_submitted_on):'')+'</span>'+
-          '</div>';
-        }).join("")+
-      '</div>';
+    // r157: 案件一覧は「会社名・ステータス・提示金額」の1行リスト（利益管理と同じ形）。電話・書類のボタンや担当者・登録日は詳細で見る
+    html += '<div class="card plist">'+
+      filtered.map(function(d){
+        return '<div class="plist__row'+(d.favorite?' is-fav':'')+'" data-goto="'+d.id+'">'+
+          '<button type="button" class="favstar favstar--sm'+(d.favorite?' is-on':'')+'" data-fav="'+d.id+'" title="お気に入り" aria-pressed="'+(d.favorite?"true":"false")+'" style="flex:0 0 auto">'+icon("star")+'</button>'+
+          '<div style="flex:1;min-width:0"><div class="plist__co">'+esc(d.company_name||"（無名）")+'</div><div style="margin-top:3px">'+statusBadge(d.status)+'</div></div>'+
+          '<div class="plist__amt" title="'+esc(yen(d.amount_presented))+'">'+(num(d.amount_presented)===null?'<span class="muted">—</span>':esc(yenMan(d.amount_presented)))+'</div>'+
+        '</div>';
+      }).join("")+
+    '</div>';
   }
 
   // 成約した案件（下部の小さなボタンから開閉）
@@ -3610,34 +3562,6 @@ function ViewDeals(){
           return '<div class="lostrow" data-goto="'+d.id+'">'+
             '<span class="lostrow__co">'+esc(d.company_name||"（無名）")+'</span>'+
             '<span class="lostrow__meta">利益 '+yenMan(wpr.profit)+(d.won_on?' ・ '+fmtDate(d.won_on):'')+'</span>'+
-          '</div>';
-        }).join("")+
-      '</div>';
-  }
-
-  // 保留中の案件（下部の小さなボタンから開閉）
-  if (holdDeals.length){
-    html += '<button type="button" class="lost-toggle'+(dealsShowHold?' is-open':'')+'" id="holdToggle" aria-expanded="'+(dealsShowHold?'true':'false')+'">'+
-      '保留中の案件（'+holdDeals.length+'）'+icon("chevron","chev")+'</button>'+
-      '<div class="lostlist" id="holdList"'+(dealsShowHold?'':' hidden')+'>'+
-        holdDeals.map(function(d){
-          return '<div class="lostrow" data-goto="'+d.id+'">'+
-            '<span class="lostrow__co">'+esc(d.company_name||"（無名）")+'</span>'+
-            '<span class="lostrow__meta">'+esc(d.hold_note||"メモなし")+(d.hold_on?' ・ '+fmtDate(d.hold_on):'')+'</span>'+
-          '</div>';
-        }).join("")+
-      '</div>';
-  }
-
-  // 失注した案件（下部の小さなボタンから開閉）
-  if (lostDeals.length){
-    html += '<button type="button" class="lost-toggle'+(dealsShowLost?' is-open':'')+'" id="lostToggle" aria-expanded="'+(dealsShowLost?'true':'false')+'">'+
-      '失注した案件（'+lostDeals.length+'）'+icon("chevron","chev")+'</button>'+
-      '<div class="lostlist" id="lostList"'+(dealsShowLost?'':' hidden')+'>'+
-        lostDeals.map(function(d){
-          return '<div class="lostrow" data-goto="'+d.id+'">'+
-            '<span class="lostrow__co">'+esc(d.company_name||"（無名）")+'</span>'+
-            '<span class="lostrow__meta">'+esc(d.lost_reason||"理由未設定")+(d.lost_on?' ・ '+fmtDate(d.lost_on):'')+'</span>'+
           '</div>';
         }).join("")+
       '</div>';
@@ -3664,36 +3588,9 @@ function ViewDeals(){
           render();
         };
       });
-      function bind(id, key, ev){
-        var el = root.querySelector("#"+id); if (!el) return;
-        el.addEventListener(ev || "change", function(){ dealFilters[key] = el.value; render(); });
-      }
-      var fq = root.querySelector("#fq");
-      if (fq){
-        var deb = debounce(function(){ dealFilters.q = fq.value; var pos=fq.selectionStart; render();
-          var nf=document.querySelector("#fq"); if(nf){ nf.focus(); try{nf.setSelectionRange(pos,pos);}catch(e){} } }, 220);
-        fq.addEventListener("input", deb);
-      }
-      bind("fstatus","status"); bind("fprob","prob"); bind("fsource","source");
-      bind("ffrom","from"); bind("fto","to");
-      wireDateFields(root);
-      var ft = root.querySelector("#filterToggle");
-      if (ft) ft.onclick = function(){ root.querySelector("#filterMore").classList.toggle("is-open"); };
-      var fsort = root.querySelector("#fsort");
-      if (fsort) fsort.addEventListener("change", function(){ dealSort = fsort.value; render(); });
-      var fFav = root.querySelector("#fFav");
-      if (fFav) fFav.onclick = function(){ dealFilters.favOnly = !dealFilters.favOnly; render(); };
       // r124: 直接DOM操作をやめ、必ずrender()で描き直す（他の要因での再描画と状態がズレるのを防ぐ）
-      var lostTog = root.querySelector("#lostToggle");
-      if (lostTog) lostTog.onclick = function(){ dealsShowLost = !dealsShowLost; render(); };
       var wonTog = root.querySelector("#wonToggle");
       if (wonTog) wonTog.onclick = function(){ dealsShowWon = !dealsShowWon; render(); };
-      var holdTog = root.querySelector("#holdToggle");
-      if (holdTog) holdTog.onclick = function(){ dealsShowHold = !dealsShowHold; render(); };
-      var pendingTog = root.querySelector("#pendingToggle");
-      if (pendingTog) pendingTog.onclick = function(){ dealsShowPending = !dealsShowPending; render(); };
-      var fc = root.querySelector("#fclear");
-      if (fc) fc.onclick = function(){ dealFilters = { q:"", status:"", prob:"", source:"", from:"", to:"", favOnly:false }; render(); };
     }
   };
 }
@@ -4067,14 +3964,13 @@ function openListingPaste(){
 // r102: 見積の自動計算は廃止。物件の基本項目を「入れて表示するだけ」のブロックに
 function preFieldsHTML(pre){
   pre = pre || {};
-  return '<div class="field__hint" style="margin-bottom:10px">分かる範囲でOK（自動計算はしません）。金額は自分たちで見て決めます。</div>'+
-    '<div class="form-grid-2">'+
-      peInput("土地の広さ（坪）","land_tsubo",pre.land_tsubo,{inputmode:"decimal",placeholder:"坪→ 41.5 ／ 平米→ 137㎡",hint:"平米は「137㎡」と単位つきで → 自動で坪に換算"})+
-      peInput("建坪（坪）","build_tsubo",pre.build_tsubo,{inputmode:"decimal",placeholder:"坪→ 30 ／ 平米→ 99㎡",hint:"平米は「99㎡」と単位つきで → 自動で坪に換算"})+
+  return '<div class="form-grid-2">'+
+      peInput("土地の広さ（坪）","land_tsubo",pre.land_tsubo,{inputmode:"decimal",placeholder:"坪→ 41.5 ／ 平米→ 137㎡"})+
+      peInput("建坪（坪）","build_tsubo",pre.build_tsubo,{inputmode:"decimal",placeholder:"坪→ 30 ／ 平米→ 99㎡"})+
       peSegment("構造","structure",["木造","鉄骨造","RC造","SRC造"],pre.structure)+
       peSegment("階数","floors",["1","2","3","4"],pre.floors)+
       '<div class="col-span field"><span class="field__label">メモ</span>'+
-        '<textarea class="input" data-pe="memo" placeholder="例：角地・前面道路が狭い・隣家が近い・残置物多め など">'+esc(pre.memo||"")+'</textarea></div>'+
+        '<textarea class="input" data-pe="memo">'+esc(pre.memo||"")+'</textarea></div>'+
     '</div>';
 }
 function readPreFrom(root){
@@ -4097,8 +3993,6 @@ function contactActionsHTML(deal){
   if (tel) out.push('<a class="chipbtn" href="tel:'+esc(tel)+'">'+icon("phone")+'電話をかける</a>');
   if (deal.email) out.push('<a class="chipbtn" href="mailto:'+esc(deal.email)+'">'+icon("mail")+'メール</a>');
   if (deal.site_address) out.push('<a class="chipbtn js-maps" data-addr="'+esc(deal.site_address)+'" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(deal.site_address)+'" target="_blank" rel="noopener">'+icon("pin")+'地図で見る</a>');
-  var lu = urlHref(deal.listing_url);
-  if (lu) out.push('<a class="chipbtn" href="'+esc(lu)+'" target="_blank" rel="noopener noreferrer">'+icon("inbox")+'物件ページ</a>');
   return out.length ? '<div class="row" style="margin-bottom:12px">'+out.join("")+'</div>' : '';
 }
 
@@ -4113,13 +4007,7 @@ function basicInfoCardHTML(deal){
     return '<div class="deflist__row'+(opts.full?' deflist__row--full':'')+'"><dt>'+esc(label)+'</dt><dd'+(opts.memo?' class="deflist__memo"':'')+'>'+
       (val ? esc(val) : '<span class="muted">未入力</span>')+'</dd></div>';
   }
-  function urlRow(label, val){
-    var href = urlHref(val);
-    var dd = href
-      ? '<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer" style="word-break:break-all">'+esc(val)+'</a>'
-      : (val ? '<span style="word-break:break-all">'+esc(val)+'</span>' : '<span class="muted">未入力</span>');
-    return '<div class="deflist__row deflist__row--full"><dt>'+esc(label)+'</dt><dd>'+dd+'</dd></div>';
-  }
+  // r149: 基本情報は 会社名・担当者・電話・メール・物件価格・現場住所 だけ（物件ページ・発見経路・引き渡し方法・取引態様・メモは廃止。入力済みのデータは保存したまま）
   var summary =
     '<div class="basic-summary">'+
       contactActionsHTML(deal)+
@@ -4128,13 +4016,7 @@ function basicInfoCardHTML(deal){
         row("担当者", deal.contact_name)+
         row("電話番号", deal.phone)+
         row("メール", deal.email)+
-        row("発見経路", sourceLabel(deal))+
-        row("引き渡し方法", deal.handover)+
-        row("取引態様", deal.torihiki)+
-        row("物件価格", deal.property_price ? yen(deal.property_price) : "")+
         row("現場住所", deal.site_address, {full:true})+
-        (deal.listing_url ? urlRow("物件ページ", deal.listing_url) : "")+
-        row("メモ", deal.memo, {memo:true, full:true})+
       '</dl>'+
     '</div>';
   var edit =
@@ -4144,13 +4026,7 @@ function basicInfoCardHTML(deal){
         fieldInput("担当者名","contact_name",deal.contact_name)+
         fieldInput("電話番号","phone",deal.phone,{type:"tel",paste:true})+
         fieldInput("メール","email",deal.email,{type:"email"})+
-        fieldSegmentWithOther("発見経路","source",SOURCES,deal.source,"source_other",deal.source_other)+
-        fieldSegment("引き渡し方法","handover",["更地渡し","現況渡し"],deal.handover)+
-        fieldSegment("取引態様","torihiki",["専任媒介","一般媒介"],deal.torihiki)+
-        moneyField("物件価格","property_price",deal.property_price,{hint:"売出価格。「100万」「1.2億」でも可"})+
         fieldInput("現場住所","site_address",deal.site_address,{paste:true})+
-        fieldInput("物件ページURL（メモ）","listing_url",deal.listing_url,{type:"url",inputmode:"url",placeholder:"https://...",paste:true})+
-        '<div class="col-span">'+fieldTextarea("メモ","memo",deal.memo)+'</div>'+
       '</div>'+
       '<div class="row" style="margin-top:14px"><button type="button" class="btn btn--primary btn--sm" data-act="done-basic">'+icon("check")+'編集を終える</button></div>'+
     '</div>';
@@ -4331,21 +4207,6 @@ function payTotals(deal){
   });
   return { inSum:inSum, outSum:outSum, net: inSum - outSum };
 }
-// 提示金額・原価・解体予定日から標準の入金/支払スケジュールを作る
-function makeStdPayPlan(deal){
-  var today = isoToday();
-  var rev = num(deal.amount_presented);
-  var cost = (num(deal.cost_construction) || 0) + Calc.extraCostTotal(deal);
-  var start = deal.won_on || today;
-  var demo = deal.demo_date || isoAddDays(today, 30);
-  var first = rev != null ? Math.round(rev * 0.3 / 10000) * 10000 : null;
-  return [
-    { id:uid(), dir:"in",  label:"着手金（3割）",  amount:first,                       due:start,                 done:false, done_on:null },
-    { id:uid(), dir:"in",  label:"中間金（3割）",  amount:first,                       due:demo,                  done:false, done_on:null },
-    { id:uid(), dir:"in",  label:"完了金（残り）", amount:(rev != null && first != null) ? (rev - first * 2) : null, due:isoAddDays(demo, 7), done:false, done_on:null },
-    { id:uid(), dir:"out", label:"協力会社への支払", amount:cost > 0 ? cost : null,      due:isoAddDays(demo, 35),  done:false, done_on:null }
-  ];
-}
 // r148: 「その他原価」の単一欄を廃止し、後から出た費用を都度追加できるリストに（入金・支払の予定と同じ操作感）
 function extraCostsHTML(deal){
   var items = (deal.extra_costs || []).slice();
@@ -4433,7 +4294,7 @@ function payPlanCardHTML(deal){
     '<button type="button" class="disclosure__btn" id="payToggle"><span>入金・支払の予定　'+summary+'</span>'+icon("chevron","chev")+'</button>'+
     '<div class="disclosure__body">'+
       '<div class="form-grid">'+
-        dateField("解体予定日","demo_date",deal.demo_date||"",{hint:"「標準プランを作成」の目安日に使います（空欄なら今日から30日後で計算）"})+
+        dateField("解体予定日","demo_date",deal.demo_date||"",{hint:false})+
       '</div>'+
       '<div class="divider"></div>'+
       (items.length
@@ -4441,7 +4302,6 @@ function payPlanCardHTML(deal){
         : '<div class="field__hint">着手金・中間金・完了金の<b>入金予定</b>と、協力会社への<b>支払予定</b>を入れておくと、「資金繰り」で月ごとの残高見込みが出ます。</div>')+
       '<div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">'+
         '<button class="btn btn--primary btn--sm" data-pay-add="1">予定を追加</button>'+
-        (items.length ? '' : '<button class="btn btn--soft btn--sm" data-pay-std="1">標準プランを作成</button>')+
         '<button class="btn btn--ghost btn--sm" data-goto-cash="1">資金繰りを見る</button>'+
       '</div>'+
     '</div></div>';
@@ -4499,6 +4359,41 @@ function openPayItemDialog(dealId, itemId){
     }
   });
 }
+// r157: 成約を押した直後に出る「次の準備」。解体予定日と、入金（提示金額）・支払（外注費）の予定をまとめて入れる。あとからでもOK
+function openWonSetupDialog(dealId){
+  var deal = DB.deal(dealId); if (!deal) return;
+  var hasOut = num(deal.cost_outsource) !== null && num(deal.cost_outsource) > 0;
+  openDialog({
+    title:"成約おめでとうございます",
+    desc:"続けて、解体予定日とお金の予定を入れておくと、資金繰りに反映されます。あとからでも入れられます。",
+    confirmLabel:"保存",
+    cancelLabel:"あとで",
+    body:
+      '<div class="stack">'+
+        dateField("解体予定日","w_demo",deal.demo_date || "",{hint:false})+
+        '<div class="form-grid-2" style="gap:9px">'+
+          dateField("入金の予定日","w_in_due","",{hint:false})+
+          moneyField("入金額","w_in_amt",deal.amount_presented,{hint:false})+
+          (hasOut ? dateField("支払の予定日","w_out_due","",{hint:false})+moneyField("外注への支払額","w_out_amt",deal.cost_outsource,{hint:false}) : '')+
+        '</div>'+
+      '</div>',
+    onMount:function(body){ wireMoneyFields(body); wireDateFields(body); },
+    onConfirm:function(body){
+      function val(n){ var el = body.querySelector('[data-field="'+n+'"]'); return el ? el.value : ""; }
+      var d = DB.deal(dealId); if (!d) return;
+      var patch = {};
+      var demo = val("w_demo");
+      if (demo) patch.demo_date = demo;
+      var items = (d.pay_items || []).slice();
+      var inAmt = num(val("w_in_amt")), inDue = val("w_in_due");
+      if (inAmt && inDue) items.push({ id:uid(), dir:"in", label:"入金", amount:inAmt, due:inDue, done:false, done_on:null });
+      var outAmt = num(val("w_out_amt")), outDue = val("w_out_due");
+      if (outAmt && outDue) items.push({ id:uid(), dir:"out", label:"外注への支払", amount:outAmt, due:outDue, done:false, done_on:null });
+      if (items.length !== (d.pay_items || []).length) patch.pay_items = items;
+      if (Object.keys(patch).length){ DB.updateDeal(dealId, patch); toast("保存しました"); render(); }
+    }
+  });
+}
 function wirePayPlanCard(root, id){
   var disc = root.querySelector("#payDisc");
   if (disc){
@@ -4512,11 +4407,6 @@ function wirePayPlanCard(root, id){
   });
   var addB = root.querySelector('[data-pay-add]');
   if (addB) addB.onclick = function(){ openPayItemDialog(id, null); };
-  var stdB = root.querySelector('[data-pay-std]');
-  if (stdB) stdB.onclick = function(){
-    DB.updateDeal(id, { pay_items: makeStdPayPlan(DB.deal(id)) });
-    toast("標準プランを作成しました"); render();
-  };
   var goB = root.querySelector('[data-goto-cash]');
   if (goB) goB.onclick = function(){ navTo("/cashflow"); };
 }
@@ -4558,111 +4448,102 @@ function cashflowBuild(monthsAhead){
   });
   return { today:today, overdue:overdue, months:list, later:later, hasLater: later.items.length > 0 };
 }
+var cfOpenMonth = "";   // r156: 開いている月（明細を見る用）
+function cfRow(r){
+  var isOut = r.it.dir === "out";
+  return '<button type="button" class="payrow" data-goto="'+esc(r.dealId)+'">'+
+    '<span class="payrow__tag '+(isOut?"is-out":"is-in")+'">'+(isOut?"支払":"入金")+'</span>'+
+    '<span class="payrow__body"><span class="payrow__label">'+esc(r.company)+' / '+esc(r.it.label||"")+'</span>'+
+    '<span class="payrow__due">'+(r.it.due?fmtDateFull(r.it.due):"日付未定")+'</span></span>'+
+    '<span class="payrow__amt'+(isOut?" is-out":"")+'">'+(isOut?"−":"+")+yen(r.v)+'</span></button>';
+}
+// r156: 資金繰りは「今の現金」「3ヶ月後の見込み」の2つ＋月ごとの1本のリスト。
+//       表・基準日・期日超過カード・明細カードは廃止（月をタップすると明細が開く）
 function ViewCashflow(){
   var s = DB.settings();
   var hasCash = num(s.cash_bank)!==null || num(s.cash_wallet)!==null || num(s.cash_on_hand)!==null;
   var start = hasCash ? (num(s.cash_bank)||0) + (num(s.cash_wallet)||0) + (num(s.cash_on_hand)||0) : null;
-  var cf = cashflowBuild(8);
+  var cf = cashflowBuild(6);
   var hasAny = cf.overdue.length || cf.later.items.length || cf.months.some(function(x){ return x.items.length; });
+  var odNet = 0;
+  cf.overdue.forEach(function(r){ odNet += (r.it.dir === "out" ? -r.v : r.v); });
 
-  var odIn = 0, odOut = 0;
-  cf.overdue.forEach(function(r){ if (r.it.dir === "out") odOut += r.v; else odIn += r.v; });
+  // 月末残高を先に計算
+  var running = (start != null ? start : 0) + odNet;
+  cf.months.forEach(function(mo){
+    mo.net = mo.inSum - mo.outSum;
+    running += mo.net;
+    mo.bal = running;
+  });
+  var lastBal = cf.months.length ? cf.months[Math.min(2, cf.months.length-1)].bal : null;   // 3ヶ月目の月末
+  var minBal = null;
+  cf.months.forEach(function(mo){ if (minBal===null || mo.bal < minBal) minBal = mo.bal; });
+  var danger = start != null && minBal !== null && minBal < 0;
 
   var html =
-    '<div class="page-head only-desktop"><div><h1>資金繰り</h1><p>案件ごとの「入金・支払の予定」から、月ごとの残高見込みを出します。</p></div></div>';
-
-  // 今の現金（r148: 通帳／現金を分けて詳しく入力できるように・コンパクトに2列）
-  html += '<div class="card" style="padding:11px"><div class="section-label" style="margin-bottom:6px">今の現金（起点）</div>'+
-    (start!=null ? '<div class="field__hint" style="margin-bottom:6px">合計 <b style="color:var(--text)">'+esc(yen(start))+'</b></div>' : '')+
-    '<div class="form-grid-2" style="gap:9px">'+
+    '<div class="page-head only-desktop"><div><h1>資金繰り</h1></div></div>'+
+    '<div class="stats stats--hero" style="margin-bottom:10px">'+
+      '<div class="stat stat--hero" title="'+esc(yen(start))+'"><div class="stat__label">今の現金</div><div class="stat__value tnum">'+(start==null?"—":esc(yenMan(start)))+'</div></div>'+
+      '<div class="stat stat--hero '+(danger?"":"stat--accent")+'" title="'+esc(yen(lastBal))+'"><div class="stat__label">3ヶ月後の見込み</div><div class="stat__value tnum"'+(danger?' style="color:var(--danger)"':'')+'>'+(start==null||lastBal===null?"—":esc(yenMan(lastBal)))+'</div></div>'+
+    '</div>'+
+    '<div class="card" style="padding:10px 12px"><div class="form-grid-2" style="gap:9px">'+
       moneyField("通帳の残高","cash_bank",s.cash_bank,{hint:false})+
-      moneyField("手元の現金（財布）","cash_wallet",s.cash_wallet,{hint:false})+
-      '<div class="col-span">'+dateField("残高の基準日","cash_on_hand_on",s.cash_on_hand_on || "",{hint:"だいたいでOK（今日でも可）"})+'</div>'+
+      moneyField("手元の現金","cash_wallet",s.cash_wallet,{hint:false})+
     '</div></div>';
 
   if (!hasAny){
     html += '<div class="card"><div class="empty">'+icon("yen")+
       '<h3>まだ予定がありません</h3>'+
-      '<p>案件を開いて「入金・支払の予定」に、着手金・中間金・完了金の入金予定と、協力会社への支払予定を入れてください。ここに月ごとの残高見込みが出ます。</p>'+
+      '<p>案件の「入金・支払の予定」を入れると、月ごとの残高が出ます。</p>'+
       '</div></div>';
     return { title:"資金繰り", html:html, mount: cashflowMount };
   }
 
-  if (start == null){
-    html += '<div class="cf-note">「今の現金」を入れると、下の表に月末残高の見込みが出ます。</div>';
+  if (danger){
+    html += '<div class="cf-note" style="color:var(--danger);font-weight:700">⚠ 残高がマイナスになる月があります</div>';
   }
-
-  // 遅れ（期日を過ぎた未処理）
   if (cf.overdue.length){
-    html += '<div class="card" style="border-color:color-mix(in srgb,var(--danger) 32%,var(--border))">'+
-      '<div class="section-label" style="color:var(--danger)">期日が過ぎた未処理（'+cf.overdue.length+'件）</div>'+
-      '<div class="paylist" style="margin-top:8px">'+
-      cf.overdue.map(function(r){
-        var isOut = r.it.dir === "out";
-        return '<button type="button" class="payrow" data-goto="'+esc(r.dealId)+'">'+
-          '<span class="payrow__tag '+(isOut?"is-out":"is-in")+'">'+(isOut?"支払":"入金")+'</span>'+
-          '<span class="payrow__body"><span class="payrow__label">'+esc(r.company)+' / '+esc(r.it.label||"")+'</span>'+
-          '<span class="payrow__due">'+(r.it.due?fmtDateFull(r.it.due):"日付未定")+'</span></span>'+
-          '<span class="payrow__amt'+(isOut?" is-out":"")+'">'+(isOut?"−":"+")+yen(r.v)+'</span></button>';
-      }).join("")+
-      '</div>'+
-      '<div class="cf-note" style="margin-top:8px">これらは下の「今月」に含めて計算しています。済んだものは案件側でチェックしてください。</div>'+
-    '</div>';
+    html += '<div class="card" style="padding:10px 12px;border-color:color-mix(in srgb,var(--danger) 32%,var(--border))">'+
+      '<div class="section-label" style="color:var(--danger);margin-bottom:6px">期日が過ぎた未処理 '+cf.overdue.length+'件（今月に含む）</div>'+
+      '<div class="paylist">'+cf.overdue.map(cfRow).join("")+'</div></div>';
   }
 
-  // 月別テーブル
-  var running = (start != null ? start : 0) + (odIn - odOut);
-  var rowsHtml = "";
+  // 月ごと：1行＝月・差引・月末残高。タップで明細
+  html += '<div class="card plist">';
   cf.months.forEach(function(mo, i){
-    var net = mo.inSum - mo.outSum;
-    if (i === 0) running = (start != null ? start : 0) + (odIn - odOut) + net;
-    else running = running + net;
-    var neg = start != null && running < 0;
-    rowsHtml += '<tr'+(neg?' class="cfrow--neg"':'')+'>'+
-      '<td style="font-weight:700">'+esc(mo.label)+(i===0?'（今月）':'')+'</td>'+
-      '<td class="num" style="color:var(--success)">'+(mo.inSum?'+'+yen(mo.inSum):'—')+'</td>'+
-      '<td class="num" style="color:var(--danger)">'+(mo.outSum?'−'+yen(mo.outSum):'—')+'</td>'+
-      '<td class="num" style="font-weight:700">'+(net?yen(net):'—')+'</td>'+
-      '<td class="num" style="font-weight:800">'+(start!=null?yen(running):'—')+(neg?' ⚠':'')+'</td>'+
-    '</tr>';
-  });
-  html += '<div class="card"><div class="card__head"><div class="card__title">月ごとの見込み（8ヶ月）</div></div>'+
-    '<div class="table-wrap"><table class="table" style="min-width:520px"><thead><tr>'+
-      '<th>月</th><th class="num">入金予定</th><th class="num">支払予定</th><th class="num">差引</th><th class="num">月末残高</th>'+
-    '</tr></thead><tbody>'+rowsHtml+'</tbody></table></div>'+
-    (cf.hasLater ? '<div class="cf-note" style="margin-top:8px">9ヶ月目以降にも予定あり：入 '+yen(cf.later.inSum)+' ／ 出 '+yen(cf.later.outSum)+'</div>' : '')+
-  '</div>';
-
-  // 明細（月ごと・タップで案件へ）
-  html += '<div class="card"><div class="section-label">予定の明細</div>';
-  cf.months.forEach(function(mo){
-    if (!mo.items.length) return;
-    html += '<div style="margin-top:10px;font-weight:700;font-size:12.5px;color:var(--muted)">'+esc(mo.label)+'</div><div class="paylist" style="margin-top:6px">'+
-      mo.items.map(function(r){
-        var isOut = r.it.dir === "out";
-        return '<button type="button" class="payrow" data-goto="'+esc(r.dealId)+'">'+
-          '<span class="payrow__tag '+(isOut?"is-out":"is-in")+'">'+(isOut?"支払":"入金")+'</span>'+
-          '<span class="payrow__body"><span class="payrow__label">'+esc(r.company)+' / '+esc(r.it.label||"")+'</span>'+
-          '<span class="payrow__due">'+(r.it.due?fmtDateFull(r.it.due):"日付未定")+'</span></span>'+
-          '<span class="payrow__amt'+(isOut?" is-out":"")+'">'+(isOut?"−":"+")+yen(r.v)+'</span></button>';
-      }).join("")+
+    var neg = start != null && mo.bal < 0;
+    var open = cfOpenMonth === mo.key;
+    html += '<div class="plist__row" data-cfm="'+mo.key+'">'+
+      '<div class="plist__co">'+esc(mo.label)+(i===0?'<span class="muted" style="font-weight:600;font-size:11.5px">（今月）</span>':'')+'</div>'+
+      '<div class="plist__amt" style="color:'+(neg?"var(--danger)":"var(--text)")+'">'+(start!=null?esc(yenMan(mo.bal)):"—")+
+        '<span class="plist__rate" style="color:'+(mo.net<0?"var(--danger)":mo.net>0?"var(--success)":"var(--muted)")+'">'+(mo.net?(mo.net>0?"+":"−")+esc(yenMan(Math.abs(mo.net))):"予定なし")+'</span></div>'+
     '</div>';
+    if (open && mo.items.length){
+      html += '<div style="padding:4px 12px 12px;border-top:1px solid var(--border)"><div class="paylist" style="margin-top:8px">'+mo.items.map(cfRow).join("")+'</div></div>';
+    }
   });
   html += '</div>';
+  if (cf.hasLater) html += '<div class="cf-note">7ヶ月目以降にも予定あり：入 '+esc(yen(cf.later.inSum))+' ／ 出 '+esc(yen(cf.later.outSum))+'</div>';
+  if (start == null) html += '<div class="cf-note">現金を入れると、月末の残高が出ます。</div>';
 
   return { title:"資金繰り", html:html, mount: cashflowMount };
 }
 function cashflowMount(root){
   wireMoneyFields(root);
-  wireDateFields(root);
-  root.querySelectorAll('[data-field="cash_bank"],[data-field="cash_wallet"],[data-field="cash_on_hand_on"]').forEach(function(el){
+  root.querySelectorAll('[data-field="cash_bank"],[data-field="cash_wallet"]').forEach(function(el){
     el.addEventListener("change", function(){
-      var f = el.getAttribute("data-field");
       var patch = {};
-      patch[f] = el.getAttribute("data-num") ? num(el.value) : el.value;
+      patch[el.getAttribute("data-field")] = el.getAttribute("data-num") ? num(el.value) : el.value;
       DB.saveSettings(patch);
       render();
     });
+  });
+  root.querySelectorAll('[data-cfm]').forEach(function(el){
+    el.onclick = function(){
+      var k = el.getAttribute("data-cfm");
+      cfOpenMonth = (cfOpenMonth === k) ? "" : k;
+      render();
+    };
   });
   root.querySelectorAll('[data-goto]').forEach(function(el){
     el.onclick = function(){ navTo("/deals/" + el.getAttribute("data-goto")); };
@@ -4941,28 +4822,15 @@ function ViewDealNew(){
           fieldInput("担当者名","contact_name","",{placeholder:"例：山田 太郎"})+
           fieldInput("電話番号","phone","",{type:"tel",inputmode:"tel",placeholder:"090-1234-5678",paste:true})+
           fieldInput("メール","email","",{type:"email",inputmode:"email"})+
-          fieldSegmentWithOther("案件発見経路","source",SOURCES,"","source_other","",{hint:"あとで変更できます"})+
-          segField("引き渡し方法","handover",["更地渡し","現況渡し"])+
-          segField("取引態様","torihiki",["専任媒介","一般媒介"])+
-          moneyField("物件価格","property_price","",{hint:"売出価格。「100万」「1.2億」でも可"})+
-          fieldInput("現場住所","site_address","",{placeholder:"例：東京都足立区千住1-2-3",paste:true})+
-          fieldInput("物件ページURL（メモ）","listing_url","",{type:"url",inputmode:"url",placeholder:"例：https://suumo.jp/... ／ アットホームの物件ページなど",hint:"あとで見返す用。貼るだけでOK",paste:true})+
-          '<div class="col-span">'+fieldTextarea("メモ","memo","",{placeholder:"自由記述は最小限に。"})+'</div>'+
+          '<div class="col-span">'+fieldInput("現場住所","site_address","",{placeholder:"例：東京都足立区千住1-2-3",paste:true})+'</div>'+
         '</div>'+
       '</div>'+
 
+      // r149: 見込み度は廃止
       '<div class="disclosure is-open" id="preDisc">'+
         '<button type="button" class="disclosure__btn" id="preToggle">物件情報（任意・分かる範囲でOK）'+icon("chevron","chev")+'</button>'+
         '<div class="disclosure__body">'+
           preFieldsHTML(null)+
-          '<div class="divider"></div>'+
-          '<div><span class="field__label">見込み度</span>'+
-            '<div class="segmented" data-seg="probability" style="margin-top:8px">'+
-            PROBABILITIES.map(function(p){
-              return '<button type="button" class="choice'+(p.k==="C"?" is-on":"")+'" data-val="'+p.k+'">'+p.k+'：'+esc(p.label)+'</button>';
-            }).join("")+'</div>'+
-            '<span class="field__hint">迷ったら C のままでOK（あとで変更できます）</span>'+
-          '</div>'+
         '</div>'+
       '</div>'+
 
@@ -4972,8 +4840,6 @@ function ViewDealNew(){
           moneyField("施工原価（自社でやる時）","cost_construction","",{hint:false})+
           moneyField("外注費（協力会社に払う額）","cost_outsource","",{hint:false})+
         '</div>'+
-        '<div class="field__hint" style="margin-top:6px">追加費用（別途請求ぶん）は、登録後に案件詳細から追加できます。</div>'+
-        '<div class="field__hint" style="margin-top:2px">分かる範囲でOK（「100万」「1.2億」でも入力できます）。</div>'+
         '<div class="divider"></div>'+
         '<div class="profit-hero">'+
           '<div class="profit-hero__label">見込利益</div>'+
@@ -4999,8 +4865,6 @@ function ViewDealNew(){
     html:html,
     back:function(){ history.back(); },
     mount:function(root){
-      var prob = "C";
-      var handover = "", torihiki = "";
       var form    = root.querySelector("#newForm");
       var cnField = root.querySelector('[data-field="company_name"]');
       var errBox  = root.querySelector("#formError");
@@ -5018,13 +4882,11 @@ function ViewDealNew(){
         creating = true;
         var submitBtn = root.querySelector("#submitBtn");
         if (submitBtn){ submitBtn.classList.add("is-pressed"); submitBtn.disabled = true; }
-        // r148: 新規案件は最初から追客なし（no_followup）なので、次回追客日は空のままでOK
+        // r149: 登録した案件は最初から「見積提出」（createDealの既定）。発見経路・物件価格・URL・引き渡し方法・取引態様・メモ・見込み度は登録画面から廃止
         var data = {
           company_name:v("company_name"), contact_name:v("contact_name"), phone:v("phone"),
-          email:v("email"), source:v("source"), source_other:v("source_other"), site_address:v("site_address"), memo:v("memo"),
-          listing_url:v("listing_url"), handover:handover, torihiki:torihiki, property_price:num(v("property_price")),
-          created_on:v("created_on")||isoToday(), probability:prob,
-          next_action: v("phone") ? "電話" : "メール",
+          email:v("email"), site_address:v("site_address"),
+          created_on:isoToday(),
           amount_presented:num(v("amount_presented")), cost_construction:num(v("cost_construction")), cost_outsource:num(v("cost_outsource"))
         };
         var pre = null;
@@ -5077,26 +4939,7 @@ function ViewDealNew(){
 
       // --- 補助のワイヤリング（ここで失敗しても登録ボタンは動く） ---
       try {
-        root.querySelectorAll('[data-seg="probability"] .choice').forEach(function(b){
-          b.onclick = function(){
-            root.querySelectorAll('[data-seg="probability"] .choice').forEach(function(x){ x.classList.remove("is-on"); });
-            b.classList.add("is-on"); prob = b.getAttribute("data-val");
-          };
-        });
-        root.querySelectorAll('[data-seg="handover"] .choice').forEach(function(b){
-          b.onclick = function(){
-            root.querySelectorAll('[data-seg="handover"] .choice').forEach(function(x){ x.classList.remove("is-on"); });
-            b.classList.add("is-on"); handover = b.getAttribute("data-val");
-          };
-        });
-        root.querySelectorAll('[data-seg="torihiki"] .choice').forEach(function(b){
-          b.onclick = function(){
-            root.querySelectorAll('[data-seg="torihiki"] .choice').forEach(function(x){ x.classList.remove("is-on"); });
-            b.classList.add("is-on"); torihiki = b.getAttribute("data-val");
-          };
-        });
         wirePasteButtons(root);
-        wireFieldSegments(root);
         var pTog = root.querySelector("#preToggle"), pDisc = root.querySelector("#preDisc");
         if (pTog && pDisc) pTog.onclick = function(){ pDisc.classList.toggle("is-open"); };
         wirePreEstimateForm(root);
@@ -5146,9 +4989,6 @@ function ViewDealDetail(id){
     return { title:"案件詳細", html:'<div class="card"><div class="empty">'+icon("inbox")+'<h3>案件が見つかりません</h3><button class="btn btn--primary" onclick="location.hash=\'#/deals\'">一覧へ</button></div></div>' };
   }
   var pr = Calc.profit(deal);
-  var idx = pipeIndex(deal.status);
-  var nextStage = (idx >= 0 && idx < PIPELINE.length - 1) ? PIPELINE[idx+1]
-                 : (deal.status === "considering") ? null : null;
   var isClosed = deal.status === "won" || deal.status === "lost";
 
   var html = "";
@@ -5158,11 +4998,7 @@ function ViewDealDetail(id){
     '<h1 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+
       '<button type="button" class="favstar'+(deal.favorite?" is-on":"")+'" data-fav="'+deal.id+'" title="お気に入り" aria-pressed="'+(deal.favorite?"true":"false")+'">'+icon("star")+'</button>'+
       esc(deal.company_name||"（無名）")+' '+statusBadge(deal.status,true)+'</h1>'+
-    '<p>'+esc(deal.code)+' ・ 登録 '+fmtDateFull(deal.created_on)+' ・ '+esc(sourceLabel(deal)||"経路未設定")+
-      (prioBadge(Calc.priorityBucket(deal))?' ・ '+prioBadge(Calc.priorityBucket(deal)):'')+
-      (deal.awaiting_reply?' ・ <span class="badge" style="--c:var(--muted)">折り返し待ち</span>':'')+
-      (deal.no_followup?' ・ <span class="badge" style="--c:var(--muted)">追客なし</span>':'')+
-      (deal.on_hold?' ・ <span class="badge" style="--c:var(--muted)">保留中</span>':'')+'</p>'+
+    '<p>'+esc(deal.code)+' ・ 登録 '+fmtDateFull(deal.created_on)+'</p>'+
     '</div>'+
     '<button class="btn btn--danger-soft only-desktop" data-act="delete">'+icon("trash")+'削除</button>'+
   '</div>';
@@ -5170,49 +5006,20 @@ function ViewDealDetail(id){
   // Status control
   html += '<div class="card" style="margin-bottom:14px"><div class="section-label">営業ステータス</div>';
   html += '<div class="row" style="align-items:center">';
-  if (!isClosed){
-    if (nextStage){
-      html += '<button class="btn btn--primary btn--sm" data-status="'+nextStage.key+'">'+esc(nextStage.label)+'へ進める '+icon("arrow-right")+'</button>';
-    }
-    html += '<button class="btn btn--soft btn--sm" data-status="won">'+icon("check")+'成約</button>';
-    html += '<button class="btn btn--danger-soft btn--sm" data-act="lost">失注にする</button>';
-    html += deal.on_hold
-      ? '<button class="btn btn--soft btn--sm" data-act="unhold">'+icon("check")+'保留を解除</button>'
-      : '<button class="btn btn--ghost btn--sm" data-act="hold">保留にする</button>';
+  // r151: 営業ステータスは「新規 → 見積提出 → 成約」。新規なら［見積提出］、見積提出なら［成約］、どの段階にも［1つ戻す］。失注・保留は廃止
+  if (deal.status === "new"){
+    html += '<button class="btn btn--primary btn--sm" data-status="quote_submitted">見積提出 '+icon("arrow-right")+'</button>';
+  } else if (deal.status === "quote_submitted"){
+    html += '<button class="btn btn--primary btn--sm" data-status="won">'+icon("check")+'成約</button>';
+    html += '<button class="btn btn--ghost btn--sm" data-act="revert" title="押し間違えたとき用。1つ前の段階に戻します">'+icon("back")+'1つ戻す（新規へ）</button>';
+  } else if (deal.status === "won"){
+    html += '<button class="btn btn--soft btn--sm" data-act="reopen">'+icon("back")+'1つ戻す（見積提出へ）</button>';
   } else {
-    html += '<button class="btn btn--soft" data-act="reopen">対応中に戻す</button>';
-    if (deal.status === "lost" && deal.lost_reason){
-      html += '<span class="badge s-lost badge--lg">失注理由：'+esc(deal.lost_reason)+(deal.lost_reason==="その他"&&deal.lost_reason_note?"（"+esc(deal.lost_reason_note)+"）":"")+'</span>';
-    }
+    html += '<button class="btn btn--soft btn--sm" data-act="reopen">'+icon("back")+'見積提出に戻す</button>';
   }
   html += '</div>';
-  if (!isClosed && deal.on_hold){
-    html += '<div class="field__hint" style="margin-top:6px">保留中：追客・優先度の対象から外れています。一覧では下部の「保留中の案件」から確認できます。</div>'+
-      fieldTextarea("保留の理由・メモ（任意）","hold_note",deal.hold_note||"",{placeholder:"例：来年度の予算が付くまで様子見とのこと"});
-  }
-  if (!isClosed && pipeIndex(deal.status) >= 1){
-    var _prevStage = PIPELINE[pipeIndex(deal.status) - 1];
-    html += '<button class="btn btn--ghost btn--sm" data-act="revert" style="margin-top:8px" title="進めるボタンを押し間違えたとき用。1つ前の段階に戻します">'+icon("back")+'1つ戻す（'+esc(_prevStage.label)+'へ）</button>';
-  }
-  // stepper / timeline（r70：邪魔にならないよう折りたたみ式に。現在の段階だけ常に見える）
-  var curMeta = statusMeta(deal.status);
-  var curDateVal = curMeta.dateField ? deal[curMeta.dateField] : null;
-  var curSummary = esc(curMeta.label) + (curDateVal ? '（'+fmtDate(curDateVal)+'）' : '');
-  html += '<div class="divider"></div>';
-  html += '<div class="disclosure" id="tlDisc">'+
-    '<button type="button" class="disclosure__btn" id="tlToggle"><span>進捗の履歴　<span class="muted">現在：'+curSummary+'</span></span>'+icon("chevron","chev")+'</button>'+
-    '<div class="disclosure__body"><div class="timeline">';
-  PIPELINE.forEach(function(st, i){
-    var reached = Calc.reachedIndex(deal) >= i;
-    var df = st.dateField;
-    html += '<div class="tl__row '+(reached?"is-done":"")+'"><div class="tl__line"></div><div class="tl__dot"></div>'+
-      '<div class="tl__main"><span class="tl__name">'+esc(st.label)+'</span>'+
-      (df ? '<span class="tl__date">'+dateField(null,df,deal[df]||"",{bare:true, placeholder:"未入力"})+'</span>' : '<span class="muted" style="font-size:12px">登録時</span>')+
-      '</div></div>';
-  });
-  if (deal.status === "won") html += '<div class="tl__row is-done"><div class="tl__dot"></div><div class="tl__main"><span class="tl__name">成約</span><span class="tl__date">'+dateField(null,"won_on",deal.won_on||"",{bare:true, placeholder:"未入力"})+'</span></div></div>';
-  if (deal.status === "lost") html += '<div class="tl__row is-lost"><div class="tl__dot"></div><div class="tl__main"><span class="tl__name" style="color:var(--danger)">失注</span><span class="tl__date">'+dateField(null,"lost_on",deal.lost_on||"",{bare:true, placeholder:"未入力"})+'</span></div></div>';
-  html += '</div></div></div></div>';
+  // r153: 「進捗の履歴」（段階ごとの日付の折りたたみ）は廃止。営業ステータスのカードはボタンだけ
+  html += '</div>';
 
   // Two column layout on desktop
   html += '<div class="grid" style="grid-template-columns:1fr;gap:14px">';
@@ -5225,43 +5032,14 @@ function ViewDealDetail(id){
   // 基本情報（まとめ表示 → 「編集」で入力欄）
   html += basicInfoCardHTML(deal);
 
-  // 連絡ログ（活動履歴）＋ 次回追客（隣同士でコンパクトに）
-  html += '<div class="pair-grid">'+
-    contactLogCardHTML(deal)+
-    '<div class="card"><div class="section-label">次回追客</div>'+
-      '<div class="form-grid">'+
-        dateField("次回追客日","next_follow_on",deal.next_follow_on)+
-        fieldSelectWithOther("次回アクション","next_action",NEXT_ACTIONS,deal.next_action,"next_action_other",deal.next_action_other,{blank:"選択",otherPlaceholder:"具体的なアクションを入力（必須）"})+
-      '</div>'+
-      '<div class="row" style="margin-top:10px">'+
-        '<button class="btn btn--soft btn--sm" data-follow="1">明日</button>'+
-        '<button class="btn btn--soft btn--sm" data-follow="3">3日後</button>'+
-        '<button class="btn btn--soft btn--sm" data-follow="7">1週間後</button>'+
-      '</div>'+
-      '<label class="check'+(deal.awaiting_reply?" is-on":"")+'" style="margin-top:10px"><input type="checkbox" data-await'+(deal.awaiting_reply?" checked":"")+'> 折り返し待ち（追客の催促を止める）</label>'+
-      (deal.awaiting_reply?'<div class="field__hint" style="margin-top:6px">「今日対応」や追客管理の期限超過に出さなくなります。返事が来たらチェックを外してください。</div>':'')+
-      '<label class="check'+(deal.no_followup?" is-on":"")+'" style="margin-top:6px"><input type="checkbox" data-no-followup'+(deal.no_followup?" checked":"")+'> 追客なし（期限を決めない案件）</label>'+
-      (deal.no_followup?'<div class="field__hint" style="margin-top:6px">追客管理の一覧・催促から外れます。優先度や案件一覧など、それ以外の表示は通常通りです。</div>':'')+
-    '</div>'+
-  '</div>';
+  // r149: 連絡ログ・次回追客のカードは廃止（データは保存したまま）
 
-
-  // 物件情報（入れて表示するだけ・自動計算なし） ＋ 見込み度
+  // 物件情報（入れて表示するだけ・自動計算なし）。r149: 見込み度は廃止
   var preMemo = (deal.pre && deal.pre.memo) ? '<span class="muted" style="font-weight:600">'+esc(String(deal.pre.memo).slice(0,18))+(String(deal.pre.memo).length>18?"…":"")+'</span>' : '';
   html += '<div class="disclosure" id="preDisc">'+
-    '<button type="button" class="disclosure__btn" id="preToggle"><span>物件情報　'+preMemo+'　'+probBadge(deal.probability)+'</span>'+icon("chevron","chev")+'</button>'+
+    '<button type="button" class="disclosure__btn" id="preToggle"><span>物件情報　'+preMemo+'</span>'+icon("chevron","chev")+'</button>'+
     '<div class="disclosure__body">'+
       preFieldsHTML(deal.pre)+
-      '<div class="row" style="margin-top:10px">'+
-        '<button type="button" class="btn btn--soft btn--sm" data-act="addlMemo">追加費用の「事前の取り決めメモ」を作る</button>'+
-      '</div>'+
-      '<div class="divider"></div>'+
-      '<div class="section-label">見込み度</div>'+
-      '<div class="segmented" data-seg2="probability" style="margin-top:4px">'+
-        PROBABILITIES.map(function(p){
-          return '<button type="button" class="choice'+(deal.probability===p.k?" is-on":"")+'" data-val="'+p.k+'">'+p.k+'：'+esc(p.label)+'</button>';
-        }).join("")+
-      '</div>'+
     '</div></div>';
 
   // Money panel（自社で受ける場合 / 外注に出す場合 の利益を並べて表示・r133で折りたたみ式に）
@@ -5343,10 +5121,6 @@ function ViewDealDetail(id){
       wireFieldSegments(root);
       wirePasteButtons(root);
 
-      // 進捗の履歴（折りたたみ）
-      var tlDisc = root.querySelector("#tlDisc");
-      if (tlDisc) root.querySelector("#tlToggle").onclick = function(){ tlDisc.classList.toggle("is-open"); };
-
       // 物件情報（入れて表示するだけ）
       var preDisc = root.querySelector("#preDisc");
       if (preDisc) root.querySelector("#preToggle").onclick = function(){ preDisc.classList.toggle("is-open"); };
@@ -5356,7 +5130,6 @@ function ViewDealDetail(id){
       // 金額管理（折りたたみ・r133）
       var moneyDisc = root.querySelector("#moneyDisc");
       if (moneyDisc) root.querySelector("#moneyToggle").onclick = function(){ moneyDisc.classList.toggle("is-open"); };
-      wireContactLog(root, id);
       wireFilesCard(root, id);
       wirePayPlanCard(root, id);
       wireExtraCosts(root, id);
@@ -5385,6 +5158,8 @@ function ViewDealDetail(id){
           if (key === "won"){
             confirmDialog("成約にしますか？", (deal.company_name||"")+" を成約として記録します。", "成約にする", function(){
               DB.setStatus(id, "won"); toast("成約に更新しました"); render();
+              var d2 = DB.deal(id);
+              if (d2 && !(d2.pay_items || []).length) setTimeout(function(){ openWonSetupDialog(id); }, 80);   // r157（確認ダイアログが閉じ終わってから開く）: 成約の直後に解体予定日・入金予定を入れる
             });
             return;
           }
@@ -5394,87 +5169,30 @@ function ViewDealDetail(id){
         };
       });
 
-      // lost flow
-      var lostBtn = root.querySelector('[data-act="lost"]');
-      if (lostBtn) lostBtn.onclick = function(){ openLostDialog(id, false); };
-      var editLost = root.querySelector('[data-act="edit-lost"]');
-      if (editLost) editLost.onclick = function(){ openLostDialog(id, true); };
-
+      // 成約 → 見積提出に戻す（失注の旧データもここから見積提出に戻せる）
       var reopen = root.querySelector('[data-act="reopen"]');
       if (reopen) reopen.onclick = function(){
-        DB.setStatus(id, deal.reached_before || "quote_submitted");
-        toast("対応中に戻しました"); render();
+        DB.setStatus(id, "quote_submitted");
+        toast("見積提出に戻しました"); render();
       };
-
-      var holdBtn = root.querySelector('[data-act="hold"]');
-      if (holdBtn) holdBtn.onclick = function(){
-        DB.updateDeal(id, { on_hold:true, hold_on:isoToday() });
-        toast("保留にしました（追客・優先度の対象から外します）"); render();
-      };
-      var unholdBtn = root.querySelector('[data-act="unhold"]');
-      if (unholdBtn) unholdBtn.onclick = function(){
-        DB.updateDeal(id, { on_hold:false });
-        toast("保留を解除しました"); render();
-      };
-      var holdNote = root.querySelector('[data-field="hold_note"]');
-      if (holdNote) holdNote.addEventListener("blur", function(){ DB.updateDeal(id, { hold_note: holdNote.value }); });
-
+      // 見積提出 → 新規に戻す（押し間違えたとき用。見積提出の記録日・履歴は取り消す）
       var revertBtn = root.querySelector('[data-act="revert"]');
       if (revertBtn) revertBtn.onclick = function(){
-        var cur = statusMeta(deal.status).label;
-        var i = pipeIndex(deal.status);
-        var prevLabel = i >= 1 ? PIPELINE[i-1].label : "";
         confirmDialog("1つ前の段階に戻しますか？",
-          "「"+cur+"」→「"+prevLabel+"」に戻します。"+cur+"の記録日は取り消されます。",
+          "「見積提出」→「新規」に戻します。見積提出の記録日は取り消されます。",
           "戻す", function(){
             DB.revertStatus(id);
-            toast(prevLabel + " に戻しました");
+            toast("新規に戻しました");
             render();
           });
-      };
-
-      // probability segmented
-      root.querySelectorAll('[data-seg2="probability"] .choice').forEach(function(b){
-        b.onclick = function(){
-          root.querySelectorAll('[data-seg2="probability"] .choice').forEach(function(x){ x.classList.remove("is-on"); });
-          b.classList.add("is-on");
-          DB.updateDeal(id, { probability:b.getAttribute("data-val") });
-          toast("見込み度を更新しました");
-        };
-      });
-
-      // follow quick buttons
-      root.querySelectorAll("[data-follow]").forEach(function(b){
-        b.onclick = function(){
-          var n = Number(b.getAttribute("data-follow"));
-          var d = new Date(); d.setDate(d.getDate()+n);
-          var iso = isoDate(d);
-          DB.updateDeal(id, { next_follow_on: iso });
-          setDateField(root, "next_follow_on", iso);
-          toast("次回追客日を設定しました");
-        };
-      });
-      // 折り返し待ち
-      var awaitCb = root.querySelector('[data-await]');
-      if (awaitCb) awaitCb.onchange = function(){
-        DB.updateDeal(id, { awaiting_reply: awaitCb.checked });
-        toast(awaitCb.checked ? "折り返し待ちにしました（催促を止めます）" : "折り返し待ちを解除しました");
-        render();
-      };
-      // 追客なし（r132）
-      var noFollowCb = root.querySelector('[data-no-followup]');
-      if (noFollowCb) noFollowCb.onchange = function(){
-        DB.updateDeal(id, { no_followup: noFollowCb.checked });
-        toast(noFollowCb.checked ? "追客なしにしました（追客管理から外れます）" : "追客なしを解除しました");
-        render();
       };
 
       // r65: 「物件の詳しい情報」は事前見積（①）に統合済み。旧surveyDisc/saveSurveyのUIは廃止。
       root.querySelectorAll('[data-check]').forEach(function(cb){
         cb.onchange = function(){ cb.closest(".check").classList.toggle("is-on", cb.checked); };
       });
-      var addlBtn = root.querySelector('[data-act="addlMemo"]');
-      if (addlBtn) addlBtn.onclick = function(){ openAddlMemoDialog(id); };
+
+      wireAccordion(root);   // r154: 1つ開くともう片方は閉じる（全ての開閉ボタンの処理を付けたあとに呼ぶ）
 
       // お気に入り★（ヘッダー内 ＋ アプリバー。#view の外にもあるので document から拾う）
       document.querySelectorAll('[data-fav]').forEach(function(b){
@@ -5571,61 +5289,37 @@ function openAddlMemoDialog(dealId){
 /* ============================================================
    VIEW: Profit management
    ============================================================ */
-var profitFilter = "all";
+var profitFilter = "active";   // r152: 「進行中」「成約」の2つだけ
 function rateColor(rate, profit){
   if (profit !== null && profit < 0) return "var(--danger)";
   if (rate === null) return "var(--muted)";
   if (rate < 15) return "var(--warning)";
   return "var(--success)";
 }
+// r152: 利益管理は「合計2つ」＋「案件ごとの利益」の1本のリストだけ（表・月別グラフ・提示金額や原価の内訳は廃止）
 function ViewProfit(){
   var deals = DB.deals().slice();
-  var list = deals.filter(function(d){
-    if (profitFilter === "active") return Calc.isActive(d);
-    if (profitFilter === "won") return d.status === "won";
-    return true;
-  }).sort(function(a,b){ return (Calc.profit(b).profit||0) - (Calc.profit(a).profit||0); });
-
-  var sumPresented = 0, sumEst = 0, sumConf = 0;
+  if (profitFilter !== "won") profitFilter = "active";
+  var sumEst = 0, sumConf = 0;
   deals.forEach(function(d){
     var p = Calc.profit(d);
-    if (Calc.isActive(d) && num(d.amount_presented)!==null) sumPresented += num(d.amount_presented);
     if (Calc.isActive(d) && p.profit!==null) sumEst += p.profit;
     if (d.status === "won" && p.profit!==null) sumConf += p.profit;
   });
-  var avgRateWon = Calc.avgProfitRate("won");
-  var wonCount = deals.filter(function(d){ return d.status==="won"; }).length;
+  var list = deals.filter(function(d){
+    return profitFilter === "won" ? d.status === "won" : Calc.isActive(d);
+  }).sort(function(a,b){
+    var pa = Calc.profit(a).profit, pb = Calc.profit(b).profit;
+    return (pb==null ? -1e15 : pb) - (pa==null ? -1e15 : pa);
+  });
 
   var html =
-    '<div class="page-head only-desktop"><div><h1>利益管理</h1><p>案件別の見込利益・利益率。進行中と成約で切り替え。</p></div></div>'+
-    '<div class="stats stats--hero" style="margin-bottom:14px">'+
-      '<div class="stat stat--hero stat--accent" title="'+esc(yen(sumPresented))+'"><div class="stat__label">進行中 提示金額 合計</div><div class="stat__value tnum">'+esc(yenMan(sumPresented))+'</div></div>'+
-      '<div class="stat stat--hero stat--accent" title="'+esc(yen(sumEst))+'"><div class="stat__label">見込利益 合計（進行中）</div><div class="stat__value tnum">'+esc(yenMan(sumEst))+'</div></div>'+
-      '<div class="stat stat--hero stat--good" title="'+esc(yen(sumConf))+'"><div class="stat__label">確定利益 合計（成約）</div><div class="stat__value tnum">'+esc(yenMan(sumConf))+'</div></div>'+
-      '<div class="stat stat--hero"><div class="stat__label">平均利益率（成約 '+wonCount+'件）</div><div class="stat__value tnum">'+pct(avgRateWon,1)+'</div></div>'+
-    '</div>';
-
-  // 月別 確定利益 推移（成約が2ヶ月以上に分かれているときだけ＝推移として意味があるとき）
-  var months = Calc.monthlyProfit(6);
-  if (months.filter(function(m){ return m.profit !== 0; }).length >= 2){
-    var maxAbs = Math.max.apply(null, months.map(function(m){ return Math.abs(m.profit); }).concat([1]));
-    html += '<div class="card" style="margin-bottom:16px"><div class="card__head">'+
-      '<div class="card__title">月別 確定利益の推移（直近6ヶ月）</div></div>'+
-      '<div class="barlist">'+
-      months.map(function(m){
-        var w = m.profit === 0 ? 0 : Math.max(6, Math.round(Math.abs(m.profit) / maxAbs * 100));
-        var col = m.profit < 0 ? "var(--danger)" : (m.isCurrent ? "var(--primary)" : "var(--success)");
-        return '<div class="barlist__row">'+
-          '<span'+(m.isCurrent?' style="font-weight:800;color:var(--primary)"':'')+'>'+esc(m.label)+(m.isCurrent?"（今月）":"")+'</span>'+
-          '<span class="barlist__track"><span class="barlist__fill" style="width:'+w+'%;background:'+col+'"></span></span>'+
-          '<span class="barlist__val" style="color:'+(m.profit===0?"var(--muted)":col)+'" title="'+esc(yen(m.profit))+'">'+esc(yenMan(m.profit))+'</span>'+
-        '</div>';
-      }).join("")+
-      '</div></div>';
-  }
-
-  html += '<div class="pill-toggle" style="margin-bottom:14px">'+
-      '<button data-pf="all" class="'+(profitFilter==="all"?"is-on":"")+'">全て</button>'+
+    '<div class="page-head only-desktop"><div><h1>利益管理</h1></div></div>'+
+    '<div class="stats stats--hero" style="margin-bottom:12px">'+
+      '<div class="stat stat--hero stat--good" title="'+esc(yen(sumConf))+'"><div class="stat__label">確定利益（成約）</div><div class="stat__value tnum">'+esc(yenMan(sumConf))+'</div></div>'+
+      '<div class="stat stat--hero stat--accent" title="'+esc(yen(sumEst))+'"><div class="stat__label">見込利益（進行中）</div><div class="stat__value tnum">'+esc(yenMan(sumEst))+'</div></div>'+
+    '</div>'+
+    '<div class="pill-toggle" style="margin-bottom:10px">'+
       '<button data-pf="active" class="'+(profitFilter==="active"?"is-on":"")+'">進行中</button>'+
       '<button data-pf="won" class="'+(profitFilter==="won"?"is-on":"")+'">成約</button>'+
     '</div>';
@@ -5633,48 +5327,17 @@ function ViewProfit(){
   if (!list.length){
     html += '<div class="card"><div class="empty">'+icon("yen")+'<p>該当する案件がありません</p></div></div>';
   } else {
-    var sumP = 0, sumC = 0, sumO = 0, sumPr = 0, anyPr = false;
-    list.forEach(function(d){
-      var p = Calc.profit(d);
-      if (num(d.amount_presented)!==null) sumP += num(d.amount_presented);
-      if (num(d.cost_construction)!==null) sumC += num(d.cost_construction);
-      sumO += Calc.extraCostTotal(d);
-      if (p.profit!==null){ sumPr += p.profit; anyPr = true; }
-    });
-    html += '<div class="table-wrap only-desktop"><table class="table"><thead><tr>'+
-      '<th>会社名</th><th>ステータス</th><th class="num">提示金額</th><th class="num">施工原価</th>'+
-      '<th class="num">追加費用</th><th class="num">見込利益</th><th class="num">利益率</th></tr></thead><tbody>';
-    list.forEach(function(d){
-      var p = Calc.profit(d);
-      html += '<tr class="clickable" data-goto="'+d.id+'">'+
-        '<td style="font-weight:700">'+esc(d.company_name||"（無名）")+'</td>'+
-        '<td>'+statusBadge(d.status)+'</td>'+
-        '<td class="num">'+yen(d.amount_presented)+'</td>'+
-        '<td class="num">'+yen(d.cost_construction)+'</td>'+
-        '<td class="num">'+yen(Calc.extraCostTotal(d))+'</td>'+
-        '<td class="num" style="font-weight:800;color:'+rateColor(p.rate,p.profit)+'">'+yen(p.profit)+'</td>'+
-        '<td class="num" style="font-weight:700;color:'+rateColor(p.rate,p.profit)+'">'+pct(p.rate,1)+'</td>'+
-      '</tr>';
-    });
-    html += '</tbody><tfoot><tr>'+
-        '<td colspan="2">合計（'+list.length+'件）</td>'+
-        '<td class="num">'+yen(sumP)+'</td><td class="num">'+yen(sumC)+'</td><td class="num">'+yen(sumO)+'</td>'+
-        '<td class="num" style="color:'+(sumPr<0?"var(--danger)":"var(--success)")+'">'+yen(anyPr?sumPr:null)+'</td><td class="num">—</td>'+
-      '</tr></tfoot></table></div>';
-
-    // mobile cards
-    html += '<div class="deal-cards only-mobile">';
-    list.forEach(function(d){
-      var p = Calc.profit(d);
-      var cost = (num(d.cost_construction)||0)+Calc.extraCostTotal(d);
-      html += '<div class="deal-card" data-goto="'+d.id+'">'+
-        '<div class="deal-card__top"><div class="deal-card__co">'+esc(d.company_name||"（無名）")+'</div>'+statusBadge(d.status)+'</div>'+
-        '<div class="deal-card__row"><span class="muted">提示 '+yenMan(d.amount_presented)+'</span><span class="muted">原価 '+yenMan(cost)+'</span></div>'+
-        '<div class="deal-card__row"><span class="deal-card__amt" style="color:'+rateColor(p.rate,p.profit)+'" title="'+esc(yen(p.profit))+'">見込利益 '+yenMan(p.profit)+'</span>'+
-          '<span style="font-weight:800;color:'+rateColor(p.rate,p.profit)+'">'+pct(p.rate,1)+'</span></div>'+
-      '</div>';
-    });
-    html += '</div>';
+    html += '<div class="card plist">'+
+      list.map(function(d){
+        var p = Calc.profit(d);
+        var col = rateColor(p.rate, p.profit);
+        return '<div class="plist__row" data-goto="'+d.id+'">'+
+          '<div class="plist__co">'+esc(d.company_name||"（無名）")+'</div>'+
+          '<div class="plist__amt" style="color:'+(p.profit===null?"var(--muted)":col)+'" title="'+esc(yen(p.profit))+'">'+(p.profit===null?"—":esc(yenMan(p.profit)))+
+            (p.rate===null?'':'<span class="plist__rate">'+esc(pct(p.rate,1))+'</span>')+'</div>'+
+        '</div>';
+      }).join("")+
+    '</div>';
   }
 
   return {
@@ -5785,81 +5448,28 @@ function ViewUnitPrices(){
 /* ============================================================
    VIEW: Analytics
    ============================================================ */
+// r155: 営業分析は「成約率・平均利益・平均受注期間」の3つ＋「商談の流れ」だけ。
+//       経路別・見込み度別の成果、失注理由ランキング、失注の振り返りは廃止（発見経路・見込み度・失注の入力をやめたため）
 function ViewAnalytics(){
   var deals = DB.deals();
   if (!deals.length){
-    return { title:"営業分析", html:'<div class="card"><div class="empty">'+icon("chart")+'<h3>分析できるデータがありません</h3><p>案件が増えると、経路別・見込み度別の成果が表示されます。</p></div></div>' };
+    return { title:"営業分析", html:'<div class="card"><div class="empty">'+icon("chart")+'<h3>分析できるデータがありません</h3><p>案件が増えると、成約率や平均利益が表示されます。</p></div></div>' };
   }
 
-  function group(keyFn){
-    var g = {};
-    deals.forEach(function(d){
-      var k = keyFn(d) || "未設定";
-      g[k] = g[k] || { total:0, won:0, lost:0, profit:0, daySum:0, dayN:0 };
-      g[k].total++;
-      if (d.status === "won"){
-        g[k].won++;
-        var p = Calc.profit(d).profit; if (p!==null) g[k].profit += p;
-        if (d.won_on && d.created_on){ var dd = daysBetween(d.created_on, d.won_on); if (dd!=null){ g[k].daySum += dd; g[k].dayN++; } }
-      }
-      if (d.status === "lost") g[k].lost++;
-    });
-    return g;
-  }
-  var bySource = group(function(d){ return sourceLabel(d) || d.source; });
-  var byProb = group(function(d){ return d.probability; });
-
-  var lostReasons = {};
-  deals.filter(function(d){ return d.status==="lost" && d.lost_reason; }).forEach(function(d){
-    lostReasons[d.lost_reason] = (lostReasons[d.lost_reason]||0) + 1;
-  });
-  var lostRank = Object.keys(lostReasons).map(function(k){ return { k:k, n:lostReasons[k] }; }).sort(function(a,b){ return b.n-a.n; });
-
+  var k = Calc.kpis("all");
   var wonDeals = deals.filter(function(d){ return d.status==="won"; });
   var avgProfit = wonDeals.length ? Math.round(wonDeals.reduce(function(a,d){ return a + (Calc.profit(d).profit||0); },0) / wonDeals.length) : null;
   var avgDays = Calc.avgWinDays();
-
-  function barTable(title, g, opts){
-    var keys = Object.keys(g).sort(function(a,b){ return g[b].total - g[a].total; });
-    var showDays = !!opts.days;
-    var html = '<div class="card" style="margin-bottom:10px;padding:14px"><div class="section-label" style="margin-bottom:7px">'+esc(title)+'</div>';
-    html += '<div class="table-wrap only-desktop"><table class="table" style="min-width:auto"><thead><tr><th>'+esc(opts.head)+'</th><th class="num">案件</th><th class="num">成約</th><th class="num">成約率</th><th class="num">確定利益</th>'+(showDays?'<th class="num">平均日数</th>':'')+'</tr></thead><tbody>';
-    keys.forEach(function(k){
-      var x = g[k];
-      var decided = x.won + x.lost;
-      var rate = decided ? x.won/decided*100 : null;
-      var rc = rate===null ? "" : rate>=50 ? "var(--success)" : rate>=25 ? "var(--warning)" : "var(--danger)";
-      html += '<tr><td style="font-weight:700">'+esc(k)+'</td>'+
-        '<td class="num">'+x.total+'</td><td class="num">'+x.won+'</td>'+
-        '<td class="num" style="font-weight:700'+(rc?';color:'+rc:'')+'">'+pct(rate)+'</td>'+
-        '<td class="num" title="'+yen(x.profit)+'">'+yenMan(x.profit)+'</td>'+
-        (showDays?'<td class="num">'+(x.dayN?Math.round(x.daySum/x.dayN)+'日':'—')+'</td>':'')+'</tr>';
-    });
-    html += '</tbody></table></div>';
-    html += '<div class="deal-cards only-mobile">';
-    keys.forEach(function(k){
-      var x = g[k];
-      var decided = x.won + x.lost;
-      var rate = decided ? x.won/decided*100 : null;
-      var rc = rate===null ? "var(--muted)" : rate>=50 ? "var(--success)" : rate>=25 ? "var(--warning)" : "var(--danger)";
-      html += '<div class="deal-card">'+
-        '<div class="deal-card__top"><div class="deal-card__co">'+esc(k)+'</div><span style="font-weight:800;font-size:12px;color:'+rc+'">'+pct(rate)+'</span></div>'+
-        '<div class="deal-card__row"><span class="muted">'+x.total+'件中'+x.won+'件成約'+(showDays&&x.dayN?' ・ 平均'+Math.round(x.daySum/x.dayN)+'日':'')+'</span>'+
-          '<span class="deal-card__amt" title="'+esc(yen(x.profit))+'">'+esc(yenMan(x.profit))+'</span></div>'+
-      '</div>';
-    });
-    html += '</div></div>';
-    return html;
-  }
+  var winRate = k.quoteSub ? k.won / k.quoteSub * 100 : null;   // 見積を出した案件のうち、成約になった割合
 
   var html =
-    '<div class="page-head only-desktop"><div><h1>営業分析</h1><p>どの経路が効率よく成果につながっているか。</p></div></div>'+
-    '<div class="stats stats--compact" style="margin-bottom:10px">'+
-      '<div class="stat stat--sm stat--good" title="'+esc(yen(avgProfit))+'"><div class="stat__label">平均案件利益</div><div class="stat__value tnum">'+esc(yenMan(avgProfit))+'</div></div>'+
-      '<div class="stat stat--sm"><div class="stat__label">平均受注期間</div><div class="stat__value tnum">'+(avgDays===null?"—":avgDays)+'<small> 日</small></div></div>'+
-      '<div class="stat stat--sm"><div class="stat__label">成約/総案件</div><div class="stat__value tnum">'+wonDeals.length+'<small>/'+deals.length+'</small></div></div>'+
+    '<div class="page-head only-desktop"><div><h1>営業分析</h1></div></div>'+
+    '<div class="stats stats--compact" style="margin-bottom:10px;grid-template-columns:repeat(3,minmax(0,1fr))">'+
+      '<div class="stat stat--sm stat--good"><div class="stat__label">成約率</div><div class="stat__value tnum">'+(winRate===null?"—":pct(winRate))+'</div></div>'+
+      '<div class="stat stat--sm" title="'+esc(yen(avgProfit))+'"><div class="stat__label">平均利益</div><div class="stat__value tnum">'+esc(yenMan(avgProfit))+'</div></div>'+
+      '<div class="stat stat--sm"><div class="stat__label">受注まで</div><div class="stat__value tnum">'+(avgDays===null?"—":avgDays)+'<small> 日</small></div></div>'+
     '</div>'+
-    '<div class="card" style="margin-bottom:10px;padding:14px"><div class="section-label" style="margin-bottom:7px">商談の流れ（全期間）</div>'+
+    '<div class="card" style="padding:14px"><div class="section-label" style="margin-bottom:7px">商談の流れ（全期間）</div>'+
       '<div class="funnel">'+
         Calc.funnel("all").map(function(s, i){
           return (i>0 ? '<div class="funnel__conv">'+esc(s.convLabel)+' <b>'+(s.conv===null?"—":pct(s.conv*100))+'</b></div>' : '')+
@@ -5869,39 +5479,9 @@ function ViewAnalytics(){
             '</div>';
         }).join("")+
       '</div>'+
-    '</div>'+
-    barTable("発見経路別 成果（どこから探すのが効率的か）", bySource, { head:"発見経路", days:true })+
-    barTable("見込み度別 成果", byProb, { head:"見込み度" })+
-    '<div class="card" style="margin-bottom:10px;padding:14px"><div class="section-label" style="margin-bottom:7px">失注理由ランキング</div>'+
-      (lostRank.length ? '<div class="barlist">'+lostRank.map(function(r){
-        var w = Math.round(r.n / lostRank[0].n * 100);
-        return '<div class="barlist__row"><span>'+esc(r.k)+'</span><span class="barlist__track"><span class="barlist__fill" style="width:'+w+'%"></span></span><span class="barlist__val">'+r.n+'</span></div>';
-      }).join("")+'</div>' : '<p class="muted" style="font-size:13px">失注データがありません</p>')+
-    '</div>'+
-    (function(){
-      var reviews = deals.filter(function(d){ return d.status === "lost" && (d.lost_detail || d.lost_learn); })
-        .sort(function(a,b){ return (b.lost_on||"") < (a.lost_on||"") ? -1 : (b.lost_on||"") > (a.lost_on||"") ? 1 : 0; })
-        .slice(0, 12);
-      return '<div class="card" style="padding:14px"><div class="section-label" style="margin-bottom:7px">失注の振り返り</div>'+
-        (reviews.length
-          ? reviews.map(function(d){
-              return '<div class="fu-item" data-goto="'+d.id+'">'+
-                '<div style="font-weight:800;font-size:13.5px">'+esc(d.company_name || "（無名）")+
-                  ' <span class="badge s-lost">'+esc(d.lost_reason || "理由未設定")+'</span>'+
-                  ' <span class="muted" style="font-size:11.5px">'+fmtDate(d.lost_on)+'</span></div>'+
-                (d.lost_detail ? '<div style="font-size:12.5px;color:var(--text-2);margin-top:4px;white-space:pre-wrap;line-height:1.55">'+esc(d.lost_detail)+'</div>' : '')+
-                (d.lost_learn ? '<div style="font-size:12.5px;margin-top:4px;white-space:pre-wrap;line-height:1.55"><b>次に活かす：</b>'+esc(d.lost_learn)+'</div>' : '')+
-              '</div>';
-            }).join("")
-          : '<p class="muted" style="font-size:13px">失注時に「くわしい状況」か「次に活かすこと」を記入すると、ここに並びます。</p>')+
-      '</div>';
-    })();
+    '</div>';
 
-  return { title:"営業分析", html:html, mount:function(root){
-    root.querySelectorAll("[data-goto]").forEach(function(el){
-      el.onclick = function(){ navTo("/deals/" + el.getAttribute("data-goto")); };
-    });
-  }};
+  return { title:"営業分析", html:html };
 }
 
 /* ============================================================
@@ -6207,6 +5787,41 @@ function syncCardHTML(s){
     '</div>'+
   '</div>';
 }
+// r157: バックアップの書き出し（設定画面とホームの帯のどちらからも1タップで実行）
+function exportBackup(){
+    var data = DB.exportJSON();
+    DB.markExported();
+    var fname = "kaitai-search-backup-" + isoToday() + ".json";
+    // 通常環境（GitHub / Netlify / 保存版）: ファイルをそのまま保存。余計な表示なし。
+    if (!isFramed()){
+      try {
+        var blob = new Blob([data], { type:"application/json" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = fname;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function(){ try { URL.revokeObjectURL(a.href); } catch(e){} }, 1500);
+        toast("バックアップを保存しました");
+        return;
+      } catch (e){ /* 失敗したら下のコピー方式へ */ }
+    }
+    // プレビュー枠などファイル保存できない環境のみ、コピー用に表示
+    openDialog({
+      title:"バックアップ",
+      desc:"この画面ではファイル保存ができません。下の内容をすべてコピーして、メモアプリ等に貼り付けて保管してください。",
+      body:'<textarea id="expText" class="input" readonly style="min-height:150px;font-size:11px;white-space:pre">'+esc(data)+'</textarea>',
+      confirmLabel:"コピー",
+      onMount:function(b){ var t=b.querySelector("#expText"); t.focus(); t.select(); },
+      onConfirm:function(b){
+        var t=b.querySelector("#expText"); t.focus(); t.select();
+        var ok=false;
+        try { ok = document.execCommand("copy"); } catch(e){}
+        if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t.value); ok = true; }
+        toast(ok ? "コピーしました" : "長押しで選択してコピーしてください");
+        return true;
+      }
+    });
+}
 function ViewSettings(){
   var s = DB.settings();
   var counts = { deals:DB.deals().length, events:DB.events().length, prices:DB.prices().length };
@@ -6241,7 +5856,7 @@ function ViewSettings(){
         '</div>'+
         '<div class="divider"></div>'+
         '<button class="btn btn--danger-soft btn--sm" data-act="reset">'+icon("trash")+'全データを初期化</button>'+
-        '<p class="muted" style="font-size:11px;margin:6px 0 0">データはこの端末の中だけに保存されます。機種変更やデータ移行のときは、上の「バックアップを保存」で書き出し → 新しい端末で「バックアップから復元」してください。</p>'+
+        '<p class="muted" style="font-size:11px;margin:6px 0 0">機種変更のときは「バックアップを保存」→ 新しい端末で「バックアップから復元」。</p>'+
       '</div>'+
 
       (Sync.configured() ? syncCardHTML(s) : '')+
@@ -6309,40 +5924,7 @@ function ViewSettings(){
           var patch = {}; patch[f] = num(el.value) || 0; DB.saveSettings(patch); toast("目標を保存しました");
         });
       });
-      root.querySelector('[data-act="export"]').onclick = function(){
-        var data = DB.exportJSON();
-        DB.markExported();
-        var fname = "kaitai-search-backup-" + isoToday() + ".json";
-        // 通常環境（GitHub / Netlify / 保存版）: ファイルをそのまま保存。余計な表示なし。
-        if (!isFramed()){
-          try {
-            var blob = new Blob([data], { type:"application/json" });
-            var a = document.createElement("a");
-            a.href = URL.createObjectURL(blob);
-            a.download = fname;
-            document.body.appendChild(a); a.click(); document.body.removeChild(a);
-            setTimeout(function(){ try { URL.revokeObjectURL(a.href); } catch(e){} }, 1500);
-            toast("バックアップを保存しました");
-            return;
-          } catch (e){ /* 失敗したら下のコピー方式へ */ }
-        }
-        // プレビュー枠などファイル保存できない環境のみ、コピー用に表示
-        openDialog({
-          title:"バックアップ",
-          desc:"この画面ではファイル保存ができません。下の内容をすべてコピーして、メモアプリ等に貼り付けて保管してください。",
-          body:'<textarea id="expText" class="input" readonly style="min-height:150px;font-size:11px;white-space:pre">'+esc(data)+'</textarea>',
-          confirmLabel:"コピー",
-          onMount:function(b){ var t=b.querySelector("#expText"); t.focus(); t.select(); },
-          onConfirm:function(b){
-            var t=b.querySelector("#expText"); t.focus(); t.select();
-            var ok=false;
-            try { ok = document.execCommand("copy"); } catch(e){}
-            if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t.value); ok = true; }
-            toast(ok ? "コピーしました" : "長押しで選択してコピーしてください");
-            return true;
-          }
-        });
-      };
+      root.querySelector('[data-act="export"]').onclick = exportBackup;
 
       root.querySelector('[data-act="import"]').onclick = function(){
         function doImport(txt){
@@ -6534,7 +6116,6 @@ var NAV = [
 var TABS = [
   { key:"/",           label:"ホーム", icon:"grid" },
   { key:"/deals",      label:"案件",   icon:"list" },
-  { key:"/deals/new",  label:"登録",   icon:"plus" },
   { key:"__more",      label:"その他", icon:"more" }
 ];
 
