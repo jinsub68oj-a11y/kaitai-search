@@ -757,6 +757,12 @@ tr.row-pr--low>td:first-child{box-shadow:inset 3px 0 0 #7d8896}
 .settings-stack .kv{font-size:12px;gap:4px 12px}
 .settings-stack .divider{margin:10px 0}
 .settings-stack .segmented{gap:5px}
+.setdet{padding:0}
+.settings-stack .setdet{padding:10px 14px}
+.setdet__sum{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}
+.setdet__sum::-webkit-details-marker{display:none}
+.setdet__sum .chev{width:15px;height:15px;vertical-align:-3px;transition:transform var(--dur-2,.2s) var(--ease,ease)}
+.setdet[open] .setdet__sum .chev{transform:rotate(180deg)}
 .settings-stack .row{gap:6px}
 .settings-stack .table th{padding:6px 8px}
 .settings-stack .table td{padding:6px 8px}
@@ -897,9 +903,25 @@ tr.row-pr--low>td:first-child{box-shadow:inset 3px 0 0 #7d8896}
 <script>
 (function(){
 "use strict";
-var APP_BUILD = "2026-12-06 r157";
+var APP_BUILD = "2026-12-06 r162";
 // アップデート後の初回起動に「更新しました」で見せる変更点（今回ぶんだけでOK）
 var WHATS_NEW = {
+  "2026-12-06 r162": [
+    "設定画面をコンパクトにしました。目標と表示テーマを1つにまとめ、データは1行の情報とボタンだけに、自動バックアップは折りたたみにしました。「最新版を確認」は一番下に移しました"
+  ],
+  "2026-12-06 r161": [
+    "メニューから開いた画面（利益管理・資金繰り・営業分析・設定）にも、左上に小さな「戻る」ボタンを付けました。案件詳細の「戻る」も、開く前の画面（資金繰りなど）に戻るようにしました"
+  ],
+  "2026-12-06 r160": [
+    "営業分析の「商談の流れ」（棒グラフ）をなくしました。上の3つ（成約率・平均利益・受注まで）だけの表示です"
+  ],
+  "2026-12-06 r159": [
+    "案件一覧の「成約した案件」を、一番上に移しました"
+  ],
+  "2026-12-06 r158": [
+    "案件一覧を前の見た目（会社名・担当・ステータス・提示金額・見込利益のカード／表）に戻しました。上に「進行中◯件・うち成約待ち◯件」、下に「成約した案件」を表示します",
+    "お気に入り（星）の機能をなくしました"
+  ],
   "2026-12-06 r157": [
     "案件一覧を「会社名・ステータス・提示金額」の1行リストにしました",
     "「成約」を押すと、続けて解体予定日と入金・支払の予定を入れる画面が出ます（あとからでもOK）",
@@ -3238,6 +3260,13 @@ function errorView(err, path){
 }
 
 var _lastRenderPath = null;
+var _prevPath = null;   // r161: 1つ前に開いていた画面（戻るボタン用）
+// 戻る先: 1つ前の画面があればそこへ。新規登録フォームや自分自身には戻さない
+function backTarget(fallback){
+  var p = _prevPath;
+  if (!p || p === currentPath() || p === "/deals/new") return fallback;
+  return p;
+}
 function render(){
   var path = currentPath();
   var vm = null;
@@ -3263,6 +3292,7 @@ function render(){
       for (var od_i=0; od_i<od.length; od_i++) openDiscs.push(od[od_i].id);
     } catch (x){}
   }
+  if (entering) _prevPath = _lastRenderPath;
   _lastRenderPath = path;
   try {
     viewEl.innerHTML = vm.html;
@@ -3280,7 +3310,10 @@ function render(){
     }
     document.getElementById("appbarTitle").textContent = vm.title;
     var backBtn = document.getElementById("appbarBack");
-    if (vm.back){ backBtn.style.display=""; backBtn.onclick = function(){ vm.back(); }; }
+    // r161: トップの画面（ホーム・案件一覧）以外は、小さな「戻る」ボタンを必ず出す。メニューから開いた画面（利益管理・資金繰り・営業分析・設定）も、開く前の画面に戻れる
+    var topLevel = (path === "/" || path === "/deals");
+    var backFn = vm.back || (topLevel ? null : function(){ navTo(backTarget("/")); });
+    if (backFn){ backBtn.style.display=""; backBtn.onclick = function(){ backFn(); }; }
     else backBtn.style.display = "none";
     document.getElementById("appbarAction").innerHTML = vm.appbarAction || "";
     if (vm.mount) vm.mount(viewEl);
@@ -3520,7 +3553,7 @@ function ViewDashboard(){
 var dealsShowWon = false;    // r108: 成約した案件は一覧下部の小さなボタンから開く
 
 // r149/r151: 検索・絞り込み・並び替え・失注／保留の折りたたみは廃止。
-//       一覧には進行中（新規・見積提出）の案件を、登録が新しい順（お気に入りは上）に並べる。成約した案件だけ下部のボタンから開く。
+//       一覧には進行中（新規・見積提出）の案件を、登録が新しい順に並べる。成約した案件だけ下部のボタンから開く（r158: お気に入り廃止・表示は r156 と同じに戻した）。
 function ViewDeals(){
   var deals = DB.deals().slice();
 
@@ -3529,32 +3562,16 @@ function ViewDeals(){
   }
   var filtered = deals.filter(function(d){ return d.status !== "won" && d.status !== "lost"; }).sort(byDateDesc("created_on"));
   var pendingCount = filtered.filter(function(d){ return d.status === "quote_submitted"; }).length;
-  // お気に入りは常に上に固定
-  filtered = filtered.filter(function(d){ return d.favorite; }).concat(filtered.filter(function(d){ return !d.favorite; }));
   var wonDeals = deals.filter(function(d){ return d.status === "won"; }).sort(byDateDesc("won_on"));
 
   var html =
     '<div class="page-head only-desktop"><div><h1>案件一覧</h1><p>'+filtered.length+' 件（うち成約待ち '+pendingCount+' 件）</p></div></div>';
+  // r158: スマホでも「進行中 N 件（うち成約待ち M 件）」が見えるように
+  html += '<div class="only-mobile muted" style="font-size:12.5px;margin:0 2px 8px">進行中 <b style="color:var(--text)">'+filtered.length+'</b> 件　うち成約待ち <b style="color:var(--text)">'+pendingCount+'</b> 件</div>';
 
-  if (!filtered.length){
-    html += '<div class="card"><div class="empty">'+icon("inbox")+'<h3>案件がありません</h3>'+
-      '<p>ホームの「案件を登録」から案件を追加してください。</p></div></div>';
-  } else {
-    // r157: 案件一覧は「会社名・ステータス・提示金額」の1行リスト（利益管理と同じ形）。電話・書類のボタンや担当者・登録日は詳細で見る
-    html += '<div class="card plist">'+
-      filtered.map(function(d){
-        return '<div class="plist__row'+(d.favorite?' is-fav':'')+'" data-goto="'+d.id+'">'+
-          '<button type="button" class="favstar favstar--sm'+(d.favorite?' is-on':'')+'" data-fav="'+d.id+'" title="お気に入り" aria-pressed="'+(d.favorite?"true":"false")+'" style="flex:0 0 auto">'+icon("star")+'</button>'+
-          '<div style="flex:1;min-width:0"><div class="plist__co">'+esc(d.company_name||"（無名）")+'</div><div style="margin-top:3px">'+statusBadge(d.status)+'</div></div>'+
-          '<div class="plist__amt" title="'+esc(yen(d.amount_presented))+'">'+(num(d.amount_presented)===null?'<span class="muted">—</span>':esc(yenMan(d.amount_presented)))+'</div>'+
-        '</div>';
-      }).join("")+
-    '</div>';
-  }
-
-  // 成約した案件（下部の小さなボタンから開閉）
-  if (wonDeals.length){
-    html += '<button type="button" class="lost-toggle'+(dealsShowWon?' is-open':'')+'" id="wonToggle" aria-expanded="'+(dealsShowWon?'true':'false')+'">'+
+  // r159: 成約した案件は一番上（小さなボタンから開閉）
+  if (true){
+    html += '<div style="margin-bottom:10px"><button type="button" class="lost-toggle'+(dealsShowWon?' is-open':'')+'" id="wonToggle" aria-expanded="'+(dealsShowWon?'true':'false')+'">'+
       '成約した案件（'+wonDeals.length+'）'+icon("chevron","chev")+'</button>'+
       '<div class="lostlist" id="wonList"'+(dealsShowWon?'':' hidden')+'>'+
         wonDeals.map(function(d){
@@ -3564,8 +3581,59 @@ function ViewDeals(){
             '<span class="lostrow__meta">利益 '+yenMan(wpr.profit)+(d.won_on?' ・ '+fmtDate(d.won_on):'')+'</span>'+
           '</div>';
         }).join("")+
-      '</div>';
+      '</div></div>';
   }
+
+  if (!filtered.length){
+    html += '<div class="card"><div class="empty">'+icon("inbox")+'<h3>案件がありません</h3>'+
+      '<p>ホームの「案件を登録」から案件を追加してください。</p></div></div>';
+  } else {
+    // desktop table
+    html += '<div class="table-wrap only-desktop"><table class="table"><thead><tr>'+
+      '<th>会社名 / 担当</th><th>ステータス</th><th class="num">提示金額</th>'+
+      '<th class="num">見込利益</th></tr></thead><tbody>';
+    var telChip = function(d){
+      var tel = (d.phone||"").replace(/[^\d+]/g,"");
+      return tel ? '<a class="chipbtn" style="min-height:30px;font-size:12px;padding:0 10px;margin-top:6px" href="tel:'+esc(tel)+'">'+icon("phone")+'発信</a>' : '';
+    };
+    var filesChip = function(d){
+      var n = (d.files || []).length;
+      return n ? '<button type="button" class="chipbtn" data-files="'+d.id+'" style="min-height:30px;font-size:12px;padding:0 11px;margin-top:6px;cursor:pointer">'+icon("inbox")+'書類 '+n+'</button>' : '';
+    };
+    filtered.forEach(function(d){
+      var pr = Calc.profit(d);
+      html += '<tr class="clickable" data-goto="'+d.id+'">'+
+        '<td><div style="display:flex;gap:8px;align-items:flex-start">'+
+          '<div><div style="font-weight:800">'+esc(d.company_name||"（無名）")+'</div>'+
+            '<div class="muted" style="font-size:12px">'+esc(d.contact_name||"")+' ・ 登録 '+fmtDate(d.created_on)+'</div>'+
+            '<div class="row" style="gap:6px">'+telChip(d)+filesChip(d)+'</div></div>'+
+        '</div></td>'+
+        '<td>'+statusBadge(d.status)+'</td>'+
+        '<td class="num" title="'+yen(d.amount_presented)+'">'+yenMan(d.amount_presented)+'</td>'+
+        '<td class="num" title="'+yen(pr.profit)+'">'+yenMan(pr.profit)+'</td>'+
+      '</tr>';
+    });
+    html += '</tbody></table></div>';
+
+    // mobile cards
+    html += '<div class="deal-cards only-mobile">';
+    filtered.forEach(function(d){
+      var pr = Calc.profit(d);
+      html += '<div class="deal-card" data-goto="'+d.id+'">'+
+        '<div class="deal-card__top">'+
+          '<div><div class="deal-card__co">'+esc(d.company_name||"（無名）")+'</div>'+
+          '<div class="deal-card__meta">'+esc(d.contact_name||"担当者未設定")+' ・ '+fmtDate(d.created_on)+'登録</div></div>'+
+        '</div>'+
+        '<div class="deal-card__row" style="justify-content:flex-start;flex-wrap:wrap;gap:5px">'+statusBadge(d.status)+telChip(d)+filesChip(d)+'</div>'+
+        '<div class="deal-card__row">'+
+          '<span class="muted">提示 '+yenMan(d.amount_presented)+'</span>'+
+          '<span class="deal-card__amt">利益 '+yenMan(pr.profit)+'</span>'+
+        '</div>'+
+      '</div>';
+    });
+    html += '</div>';
+  }
+
 
   return {
     title:"案件一覧",
@@ -3579,14 +3647,6 @@ function ViewDeals(){
       });
       root.querySelectorAll("[data-files]").forEach(function(b){
         b.onclick = function(e){ e.stopPropagation(); openDealFilesDialog(b.getAttribute("data-files")); };
-      });
-      root.querySelectorAll("[data-fav]").forEach(function(b){
-        b.onclick = function(e){
-          e.stopPropagation();
-          var d = DB.deal(b.getAttribute("data-fav")); if (!d) return;
-          DB.updateDeal(d.id, { favorite: !d.favorite });
-          render();
-        };
       });
       // r124: 直接DOM操作をやめ、必ずrender()で描き直す（他の要因での再描画と状態がズレるのを防ぐ）
       var wonTog = root.querySelector("#wonToggle");
@@ -4996,7 +5056,6 @@ function ViewDealDetail(id){
   // header
   html += '<div class="page-head"><div>'+
     '<h1 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+
-      '<button type="button" class="favstar'+(deal.favorite?" is-on":"")+'" data-fav="'+deal.id+'" title="お気に入り" aria-pressed="'+(deal.favorite?"true":"false")+'">'+icon("star")+'</button>'+
       esc(deal.company_name||"（無名）")+' '+statusBadge(deal.status,true)+'</h1>'+
     '<p>'+esc(deal.code)+' ・ 登録 '+fmtDateFull(deal.created_on)+'</p>'+
     '</div>'+
@@ -5080,8 +5139,8 @@ function ViewDealDetail(id){
   return {
     title: deal.company_name || "案件詳細",
     html: html,
-    back:function(){ navTo("/deals"); },
-    appbarAction:'<button type="button" class="favstar favstar--sm'+(deal.favorite?" is-on":"")+'" data-fav="'+deal.id+'" aria-label="お気に入り" aria-pressed="'+(deal.favorite?"true":"false")+'">'+icon("star")+'</button>'+
+    back:function(){ navTo(backTarget("/deals")); },
+    appbarAction:
       '<button class="btn btn--sm btn--ghost" data-act="delete" aria-label="この案件を削除">'+icon("trash")+'</button>',
     mount:function(root){
       // autosave text/select/date/number fields
@@ -5193,16 +5252,6 @@ function ViewDealDetail(id){
       });
 
       wireAccordion(root);   // r154: 1つ開くともう片方は閉じる（全ての開閉ボタンの処理を付けたあとに呼ぶ）
-
-      // お気に入り★（ヘッダー内 ＋ アプリバー。#view の外にもあるので document から拾う）
-      document.querySelectorAll('[data-fav]').forEach(function(b){
-        b.onclick = function(){
-          var d = DB.deal(id); if (!d) return;
-          DB.updateDeal(id, { favorite: !d.favorite });
-          toast(!d.favorite ? "お気に入りに追加" : "お気に入りから外しました");
-          render();
-        };
-      });
 
       // delete （ヘッダー右上のゴミ箱は #view の外にあるので document から拾う）
       document.querySelectorAll('[data-act="delete"]').forEach(function(b){
@@ -5448,7 +5497,7 @@ function ViewUnitPrices(){
 /* ============================================================
    VIEW: Analytics
    ============================================================ */
-// r155: 営業分析は「成約率・平均利益・平均受注期間」の3つ＋「商談の流れ」だけ。
+// r155: 営業分析は「成約率・平均利益・平均受注期間」の3つだけ（r160: 「商談の流れ」も廃止）
 //       経路別・見込み度別の成果、失注理由ランキング、失注の振り返りは廃止（発見経路・見込み度・失注の入力をやめたため）
 function ViewAnalytics(){
   var deals = DB.deals();
@@ -5468,19 +5517,7 @@ function ViewAnalytics(){
       '<div class="stat stat--sm stat--good"><div class="stat__label">成約率</div><div class="stat__value tnum">'+(winRate===null?"—":pct(winRate))+'</div></div>'+
       '<div class="stat stat--sm" title="'+esc(yen(avgProfit))+'"><div class="stat__label">平均利益</div><div class="stat__value tnum">'+esc(yenMan(avgProfit))+'</div></div>'+
       '<div class="stat stat--sm"><div class="stat__label">受注まで</div><div class="stat__value tnum">'+(avgDays===null?"—":avgDays)+'<small> 日</small></div></div>'+
-    '</div>'+
-    '<div class="card" style="padding:14px"><div class="section-label" style="margin-bottom:7px">商談の流れ（全期間）</div>'+
-      '<div class="funnel">'+
-        Calc.funnel("all").map(function(s, i){
-          return (i>0 ? '<div class="funnel__conv">'+esc(s.convLabel)+' <b>'+(s.conv===null?"—":pct(s.conv*100))+'</b></div>' : '')+
-            '<div class="funnel__row">'+
-              '<div class="funnel__name">'+esc(s.name)+'</div>'+
-              '<div class="funnel__track"><div class="funnel__bar" style="width:'+Math.max(s.width,7)+'%"><span class="funnel__count tnum">'+s.count+'</span></div></div>'+
-            '</div>';
-        }).join("")+
-      '</div>'+
     '</div>';
-
   return { title:"営業分析", html:html };
 }
 
@@ -5773,14 +5810,13 @@ function syncCardHTML(s){
         '<dt>最終同期</dt><dd>'+esc(syncLastLabel(s.sync_last_at))+'</dd></div>'+
       '<div class="row">'+
         '<button class="btn btn--soft btn--sm" data-act="sync-now">今すぐ同期</button>'+
-        '<button class="btn btn--soft btn--sm" data-act="updatecheck">最新版を確認して再読み込み</button>'+
         '<button class="btn btn--ghost btn--sm" data-act="sync-off">連携を解除</button>'+
       '</div>'+
-      '<p class="muted" style="font-size:11px;margin:6px 0 0">アプリを開くたびに、新しい方の内容に自動でそろいます。内容は暗号化して送るため、保管サービス側からも読めません。</p>'+
+      '<p class="muted" style="font-size:11px;margin:6px 0 0">開くたびに自動でそろいます（内容は暗号化して送ります）。</p>'+
     '</div>';
   }
   return '<div class="card"><div class="section-label">他の端末と同期</div>'+
-    '<p class="muted" style="font-size:11.5px;margin:0 0 6px">決めた2台の端末で、案件・連絡ログ・添付の写真や書類まで同じ内容にそろえられます（サイズが大きい書類など一部は対象外になる場合があります）。他の人が使っている解体サーチとは混ざりません。</p>'+
+    '<p class="muted" style="font-size:11.5px;margin:0 0 6px">決めた2台の端末で、案件や書類を同じ内容にそろえます。</p>'+
     '<div class="row">'+
       '<button class="btn btn--soft btn--sm" data-act="sync-new">合言葉を作って始める</button>'+
       '<button class="btn btn--ghost btn--sm" data-act="sync-join">合言葉を入力する</button>'+
@@ -5828,17 +5864,16 @@ function ViewSettings(){
   var snaps = DB.snapshots().slice().reverse(); // 新しい順
   var meta0 = (function(){ try { return JSON.parse(localStorage.getItem("dcrm.meta")||"{}"); } catch(e){ return {}; } })();
   var lastExp = meta0.lastExport ? (daysBetween(meta0.lastExport, isoToday()) === 0 ? "今日" : daysBetween(meta0.lastExport, isoToday()) + "日前") : "まだ一度もなし";
+  // r162: 設定画面をコンパクトに。目標とテーマを1枚に、データは1行の情報＋ボタン、自動バックアップは折りたたみ、説明文は最小限
   var html =
-    '<div class="page-head only-desktop"><div><h1>設定</h1><p>表示テーマとデータ管理。</p></div></div>'+
+    '<div class="page-head only-desktop"><div><h1>設定</h1></div></div>'+
     '<div class="stack settings-stack" style="max-width:640px">'+
       '<div class="card"><div class="section-label">今月の目標</div>'+
         '<div class="form-grid-2">'+
-          fieldInput("目標 成約件数 / 月","goal_won",s.goal_won||"",{type:"number",inputmode:"numeric",placeholder:"例：4"})+
-          fieldInput("目標 利益 / 月（円）","goal_profit",s.goal_profit||"",{type:"number",inputmode:"numeric",placeholder:"例：800000"})+
+          fieldInput("成約件数 / 月","goal_won",s.goal_won||"",{type:"number",inputmode:"numeric",placeholder:"例：4"})+
+          fieldInput("利益 / 月（円）","goal_profit",s.goal_profit||"",{type:"number",inputmode:"numeric",placeholder:"例：800000"})+
         '</div>'+
-        '<div class="field__hint" style="margin-top:4px">設定するとダッシュボード（今月表示）に達成度が出ます。</div>'+
-      '</div>'+
-      '<div class="card"><div class="section-label">表示テーマ</div>'+
+        '<div class="section-label" style="margin-top:10px">表示テーマ</div>'+
         '<div class="segmented">'+
           [["light","ライト"],["dark","ダーク"],["system","端末に合わせる"]].map(function(t){
             return '<button class="choice'+(s.theme===t[0]?" is-on":"")+'" data-theme="'+t[0]+'">'+t[1]+'</button>';
@@ -5846,24 +5881,19 @@ function ViewSettings(){
         '</div>'+
       '</div>'+
       '<div class="card"><div class="section-label">データ</div>'+
-        '<div class="form-grid-2" style="margin-bottom:8px">'+
-          '<div><div class="muted" style="font-size:10.5px">案件</div><div style="font-weight:800;font-size:15px">'+counts.deals+' 件</div></div>'+
-          '<div><div class="muted" style="font-size:10.5px">営業履歴</div><div style="font-weight:800;font-size:15px">'+counts.events+' 件</div></div>'+
-        '</div>'+
-        '<div class="row">'+
+        '<div class="muted" style="font-size:12px;margin-bottom:8px">案件 <b style="color:var(--text)">'+counts.deals+'</b> 件　最後に保存 <b style="color:var(--text)">'+esc(lastExp)+'</b></div>'+
+        '<div class="row" style="gap:6px;flex-wrap:wrap">'+
           '<button class="btn btn--soft btn--sm" data-act="export">'+icon("inbox")+'バックアップを保存</button>'+
-          '<button class="btn btn--soft btn--sm" data-act="import">バックアップから復元</button>'+
+          '<button class="btn btn--soft btn--sm" data-act="import">復元</button>'+
+          '<button class="btn btn--ghost btn--sm" data-act="reset" style="color:var(--danger)">初期化</button>'+
         '</div>'+
-        '<div class="divider"></div>'+
-        '<button class="btn btn--danger-soft btn--sm" data-act="reset">'+icon("trash")+'全データを初期化</button>'+
-        '<p class="muted" style="font-size:11px;margin:6px 0 0">機種変更のときは「バックアップを保存」→ 新しい端末で「バックアップから復元」。</p>'+
       '</div>'+
 
       (Sync.configured() ? syncCardHTML(s) : '')+
 
-      '<div class="card"><div class="section-label">自動バックアップ（この端末内）</div>'+
-        '<p class="muted" style="font-size:11px;margin:0 0 6px">アプリを開くたびに自動で1日1回控えを保存します（初期化・読み込みの直前も自動保存）。誤って消した／読み込みに失敗した時は、ここから戻せます。<br>'+
-          '<b>最後のバックアップ保存：'+esc(lastExp)+'</b>　端末が変わるとデータは移りません。時々「バックアップを保存」で端末の外にも保管してください。</p>'+
+      '<details class="card setdet">'+
+        '<summary class="setdet__sum"><span class="section-label" style="margin:0">自動バックアップ（この端末内）</span><span class="muted" style="font-size:11.5px">'+snaps.length+' 件 '+icon("chevron","chev")+'</span></summary>'+
+        '<div style="margin-top:8px">'+
         (snaps.length
           ? '<div class="table-wrap"><table class="table" style="min-width:auto"><thead><tr><th>日時</th><th>きっかけ</th><th class="num">案件</th><th></th></tr></thead><tbody>'+
             snaps.slice(0, 5).map(function(sn){
@@ -5871,17 +5901,18 @@ function ViewSettings(){
               var lbl = (dt.getMonth()+1)+"/"+dt.getDate()+" "+String(dt.getHours()).padStart(2,"0")+":"+String(dt.getMinutes()).padStart(2,"0");
               return '<tr><td style="white-space:nowrap">'+esc(lbl)+'</td><td style="font-size:11.5px">'+esc(sn.reason||"auto")+'</td>'+
                 '<td class="num">'+(sn.counts?sn.counts.deals:"?")+'</td>'+
-                '<td><button class="btn btn--soft btn--sm" data-restore="'+esc(sn.id)+'">この状態に戻す</button></td></tr>';
+                '<td><button class="btn btn--soft btn--sm" data-restore="'+esc(sn.id)+'">戻す</button></td></tr>';
             }).join("")+
             '</tbody></table></div>'+
-            (snaps.length > 5 ? '<p class="muted" style="font-size:11px;margin:6px 0 0">ほか '+(snaps.length-5)+' 件の控え（古いものから自動で消えます）</p>' : '')
-          : '<p class="muted" style="font-size:12px">まだ控えはありません（データを入れて一度開き直すと作成されます）。</p>')+
-        '<div class="row" style="margin-top:8px"><button class="btn btn--ghost btn--sm" data-act="snapnow">今すぐ控え</button></div>'+
-      '</div>'+
+            (snaps.length > 5 ? '<p class="muted" style="font-size:11px;margin:6px 0 0">ほか '+(snaps.length-5)+' 件（古いものから自動で消えます）</p>' : '')
+          : '<p class="muted" style="font-size:12px;margin:0">まだ控えはありません。</p>')+
+        '<div class="row" style="margin-top:8px;align-items:center;gap:10px"><button class="btn btn--ghost btn--sm" data-act="snapnow">今すぐ控え</button><span class="muted" style="font-size:11px">1日1回、開いたときに自動で保存します</span></div>'+
+        '</div>'+
+      '</details>'+
 
-      '<div class="card"><div class="section-label">このアプリについて</div>'+
-        '<p class="muted" style="font-size:12.5px;margin:0 0 5px"><b>バージョン: '+APP_BUILD+'</b>（この番号を伝えてもらえると、最新かどうか確認できます）</p>'+
-        '<p class="muted" style="font-size:12.5px;margin:0">解体工事の営業を、案件登録から成約・利益・追客まで一画面で管理するツールです。</p>'+
+      '<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px">'+
+        '<div class="muted" style="font-size:12.5px;min-width:0"><b style="color:var(--text)">バージョン '+esc(APP_BUILD)+'</b></div>'+
+        '<button class="btn btn--soft btn--sm" data-act="updatecheck" style="flex:0 0 auto">最新版を確認</button>'+
       '</div>'+
     '</div>';
 
