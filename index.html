@@ -903,9 +903,31 @@ tr.row-pr--low>td:first-child{box-shadow:inset 3px 0 0 #7d8896}
 <script>
 (function(){
 "use strict";
-var APP_BUILD = "2026-12-06 r162";
+var APP_BUILD = "2026-12-06 r169";
 // アップデート後の初回起動に「更新しました」で見せる変更点（今回ぶんだけでOK）
 var WHATS_NEW = {
+  "2026-12-06 r169": [
+    "ホームの確定利益のグラフで、画面の幅が広いと文字や数字が横に伸びて崩れていたのを直しました。どんな画面の大きさでも、文字と丸い点はきれいな形のまま表示されます"
+  ],
+  "2026-12-06 r168": [
+    "ホームの確定利益のグラフを、元の折れ線（累計の推移）に戻しました"
+  ],
+  "2026-12-06 r167": [
+    "ホームの確定利益のグラフを、月ごとの棒グラフにしました。成約がない月は「—」で、その月に成約した案件の利益だけが棒で出ます（以前は累計の折れ線で、成約がない月は横ばいになっていました）"
+  ],
+  "2026-12-06 r166": [
+    "資金繰りの大きい数字を「今の現金」「これから入るお金」「これから払うお金」の3つにしました（わかりにくかった「3ヶ月後の見込み」はやめました）。月ごとの残高のリストはそのままです"
+  ],
+  "2026-12-06 r165": [
+    "案件ごとに「自社で施工」か「外注に出す」かを選べるようにしました（案件詳細の「金額管理」の一番上と、成約を押した直後の画面）。選んだ方の原価で利益を計算し、もう一方の場合は参考として下に小さく表示します。選んでいない案件は、外注費だけが入っていれば外注、それ以外は自社として計算します"
+  ],
+  "2026-12-06 r164": [
+    "以前「失注」「保留」にしていた案件を、ホームの案件数・案件一覧・利益管理の進行中の集計に含めないようにしました（データは消さずに残してあります）",
+    "ホームの集計期間は「成約待ち」と「成約済み」の2つの数字にしました"
+  ],
+  "2026-12-06 r163": [
+    "「追加費用」は、別途請求でいただく分なので、利益にプラスされるようにしました（以前は原価として引いていました）。見込利益・確定利益・利益率・営業分析の平均利益に反映されます"
+  ],
   "2026-12-06 r162": [
     "設定画面をコンパクトにしました。目標と表示テーマを1つにまとめ、データは1行の情報とボタンだけに、自動バックアップは折りたたみにしました。「最新版を確認」は一番下に移しました"
   ],
@@ -2542,29 +2564,56 @@ function syncSoon(){
    ============================================================ */
 var Calc = {
   // r148: その他原価の単一欄は廃止。旧データのcost_other（温存）＋ extra_costs（追加費用リスト）の合計
-  extraCostTotal: function(deal){
-    var sum = num(deal.cost_other) || 0;
+  // r163: extra_costs は「追加費用＝別途請求でいただく分」なので、原価ではなく収入（利益にプラス）。
+  //       キー名は extra_costs のまま（データ互換）。旧データの cost_other（その他原価）だけは従来どおり原価として引く
+  extraCostTotal: function(deal){   // 原価として引く分（旧「その他原価」のみ）
+    return num(deal.cost_other) || 0;
+  },
+  extraIncomeTotal: function(deal){   // 別途請求でいただく分（追加費用の合計）
+    var sum = 0;
     (deal.extra_costs || []).forEach(function(it){ sum += num(it.amount) || 0; });
     return sum;
   },
+  // r165: 案件ごとに「自社で施工／外注に出す」を選べる（work_mode）。選んだ方の原価で利益を出す。
+  //       未選択の古い案件は、外注費だけ入っていれば外注、それ以外は自社
+  workMode: function(deal){
+    if (deal.work_mode === "外注に出す") return "outsource";
+    if (deal.work_mode === "自社で施工") return "self";
+    if (num(deal.cost_construction) === null && num(deal.cost_outsource) !== null) return "outsource";
+    return "self";
+  },
   profit: function(deal){
+    return Calc.workMode(deal) === "outsource" ? Calc.profitOutsource(deal) : Calc.profitSelf(deal);
+  },
+  // もう一方のやり方にした場合の参考値（金額管理の下の小さな行）
+  profitAlt: function(deal){
+    var out = Calc.workMode(deal) === "outsource";
+    var r = out ? Calc.profitSelf(deal) : Calc.profitOutsource(deal);
+    var has = out ? num(deal.cost_construction) !== null : num(deal.cost_outsource) !== null;
+    return { profit:r.profit, rate:r.rate, has:has, label: out ? "自社で施工する場合" : "外注に出す場合" };
+  },
+  profitSelf: function(deal){
     var p = num(deal.amount_presented);
     if (p === null) return { profit:null, rate:null };
+    var sales = p + Calc.extraIncomeTotal(deal);
     var cost = (num(deal.cost_construction)||0) + Calc.extraCostTotal(deal);
-    var profit = p - cost;
-    var rate = p !== 0 ? (profit / p * 100) : null;
+    var profit = sales - cost;
+    var rate = sales !== 0 ? (profit / sales * 100) : null;
     return { profit:profit, rate:rate };
   },
-  // r105: 外注に出す場合の利益 = 提示金額 − 外注費 − 追加費用（自社は上の profit()）
+  // r105: 外注に出す場合の利益 = 提示金額 ＋ 追加費用 − 外注費（自社は上の profit()）
   profitOutsource: function(deal){
     var p = num(deal.amount_presented);
     if (p === null) return { profit:null, rate:null };
+    var sales = p + Calc.extraIncomeTotal(deal);
     var cost = (num(deal.cost_outsource)||0) + Calc.extraCostTotal(deal);
-    var profit = p - cost;
-    var rate = p !== 0 ? (profit / p * 100) : null;
+    var profit = sales - cost;
+    var rate = sales !== 0 ? (profit / sales * 100) : null;
     return { profit:profit, rate:rate };
   },
   isActive: function(deal){ return deal.status !== "won" && deal.status !== "lost"; },
+  // r164: 失注・保留にしていた案件は、案件数・一覧・利益の集計に含めない（データは消さずに残す）。成約済みは保留の印が残っていても数える
+  isLive: function(deal){ return deal.status !== "lost" && !(deal.on_hold && deal.status !== "won"); },
 
   /* how far this deal ever progressed (max pipeline index reached), from events */
   reachedIndex: function(deal){
@@ -2593,12 +2642,14 @@ var Calc = {
       });
       return Object.keys(seen).length;
     }
-    var registered = deals.filter(function(d){ return monthly ? inThisMonth(d.created_on) : true; }).length;
+    var registered = deals.filter(function(d){ return Calc.isLive(d) && (monthly ? inThisMonth(d.created_on) : true); }).length;
     // r149: 成約待ち＝いま「見積提出」のまま（成約になっていない）案件の数。今月は、見積を出した（登録した）のが今月のもの
     var pending = deals.filter(function(d){
-      if (d.status !== "quote_submitted") return false;
+      if (d.status !== "quote_submitted" || !Calc.isLive(d)) return false;
       return monthly ? inThisMonth(d.quote_submitted_on || d.created_on) : true;
     }).length;
+    // r164: 成約済み＝いま「成約」になっている案件の数（今月は成約日が今月のもの）
+    var wonNow = deals.filter(function(d){ return d.status === "won" && (monthly ? inThisMonth(d.won_on) : true); }).length;
     var phone = evCount("phone_connected");
     var quoteReq = evCount("quote_requested");
     var quoteSub = evCount("quote_submitted");
@@ -2608,7 +2659,7 @@ var Calc = {
 
     var estProfit = 0, hasEst = false;
     deals.forEach(function(d){
-      if (!Calc.isActive(d)) return;
+      if (!Calc.isActive(d) || !Calc.isLive(d)) return;
       var pr = Calc.profit(d).profit;
       if (pr !== null){ estProfit += pr; hasEst = true; }
     });
@@ -2621,7 +2672,7 @@ var Calc = {
     });
 
     return {
-      registered:registered, pending:pending, phone:phone, quoteReq:quoteReq,
+      registered:registered, pending:pending, wonNow:wonNow, phone:phone, quoteReq:quoteReq,
       quoteSub:quoteSub, won:won, lost:lost, winRate:winRate,
       estProfit: hasEst ? estProfit : null,
       confProfit: hasConf ? confProfit : null
@@ -3353,50 +3404,45 @@ function updateNav(path){
    VIEW: Dashboard
    ============================================================ */
 // 累計の推移を表す小さい折れ線チャート（資産価値レポート風のヒーロー数値カード用）
+// r169: どんな画面幅でも文字・点が横に伸びないように、線と面だけをSVG（横に伸ばしてよい）で描き、点・数字・月ラベルはHTMLで重ねる
 function miniTrendSVG(values, monthLabels){
-  var w = 320, h = monthLabels ? 68 : 56, padX = 10, padTop = 15, padBottom = monthLabels ? 24 : 13;
+  var w = 320, h = monthLabels ? 84 : 66, padX = 10, padTop = 20, padBottom = monthLabels ? 26 : 13;
   var min = Math.min.apply(null, values), max = Math.max.apply(null, values);
   if (min === max){ min -= 1; max += 1; }
   var n = values.length;
   var plotH = h - padTop - padBottom;
   var stepX = (w - padX*2) / (n - 1);
   var pts = values.map(function(v, i){
-    var x = padX + i*stepX;
-    var y = padTop + (1 - (v - min) / (max - min)) * plotH;
-    return [x, y];
+    return [padX + i*stepX, padTop + (1 - (v - min) / (max - min)) * plotH];
   });
   var line = pts.map(function(p,i){ return (i===0?"M":"L")+p[0].toFixed(1)+","+p[1].toFixed(1); }).join(" ");
   var area = line+" L"+pts[n-1][0].toFixed(1)+","+(h-padBottom)+" L"+pts[0][0].toFixed(1)+","+(h-padBottom)+" Z";
   var grid = [0.3,0.75].map(function(t){
     var y = (padTop + t*plotH).toFixed(1);
-    return '<line x1="'+padX+'" y1="'+y+'" x2="'+(w-padX)+'" y2="'+y+'" stroke="var(--border)" stroke-width="1"/>';
+    return '<line x1="'+padX+'" y1="'+y+'" x2="'+(w-padX)+'" y2="'+y+'" stroke="var(--border)" stroke-width="1" vector-effect="non-scaling-stroke"/>';
   }).join("");
-  var dots = pts.map(function(p,i){
-    var isLast = i === n-1;
-    return '<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(isLast?3.2:1.8)+'" fill="'+(isLast?"var(--success)":"var(--surface)")+'" stroke="var(--success)" stroke-width="'+(isLast?0:1.3)+'"/>';
-  }).join("");
-  var labels = pts.map(function(p,i){
-    var anchor = i===0 ? "start" : (i===n-1 ? "end" : "middle");
-    return '<text x="'+p[0].toFixed(1)+'" y="'+(p[1]-6).toFixed(1)+'" font-size="8.5" font-weight="700" fill="var(--text-2)" text-anchor="'+anchor+'">'+esc(yenMan(values[i]))+'</text>';
-  }).join("");
-  // r148: 月ラベルを全ポイント分、グラフ下部に細かく表示
-  var monthRow = "";
-  if (monthLabels){
-    monthRow = pts.map(function(p,i){
-      var anchor = i===0 ? "start" : (i===n-1 ? "end" : "middle");
-      var isLast = i === n-1;
-      return '<text x="'+p[0].toFixed(1)+'" y="'+(h-4)+'" font-size="8" font-weight="'+(isLast?"800":"600")+'" fill="'+(isLast?"var(--primary)":"var(--muted)")+'" text-anchor="'+anchor+'">'+esc(monthLabels[i])+'</text>';
-    }).join("");
-  }
-  return '<svg viewBox="0 0 '+w+' '+h+'" width="100%" height="'+h+'" preserveAspectRatio="none" style="display:block;overflow:visible">'+
+  var svg = '<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" style="position:absolute;left:0;top:0;width:100%;height:'+h+'px;display:block;overflow:visible">'+
     '<defs><linearGradient id="heroFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--success)" stop-opacity="0.25"/><stop offset="100%" stop-color="var(--success)" stop-opacity="0"/></linearGradient></defs>'+
     grid+
     '<path d="'+area+'" fill="url(#heroFade)"/>'+
-    '<path d="'+line+'" fill="none" stroke="var(--success)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'+
-    dots+
-    labels+
-    monthRow+
+    '<path d="'+line+'" fill="none" stroke="var(--success)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+
   '</svg>';
+  var html = '';
+  pts.forEach(function(p, i){
+    var isLast = i === n-1;
+    var left = (p[0] / w * 100).toFixed(2) + "%";
+    var tx = i===0 ? "0" : (isLast ? "-100%" : "-50%");
+    // 点（丸いまま）
+    var d = isLast ? 8 : 6;
+    html += '<span style="position:absolute;left:'+left+';top:'+p[1].toFixed(1)+'px;width:'+d+'px;height:'+d+'px;margin:-'+(d/2)+'px 0 0 -'+(d/2)+'px;border-radius:50%;box-sizing:border-box;background:'+(isLast?"var(--success)":"var(--surface)")+';border:'+(isLast?0:"1.5px solid var(--success)")+'"></span>';
+    // 金額
+    html += '<span style="position:absolute;left:'+left+';top:'+(p[1]-17).toFixed(1)+'px;transform:translateX('+tx+');font-size:10.5px;line-height:12px;font-weight:700;color:var(--text-2);white-space:nowrap;font-variant-numeric:tabular-nums">'+esc(yenMan(values[i]))+'</span>';
+    // 月
+    if (monthLabels){
+      html += '<span style="position:absolute;left:'+left+';top:'+(h-14)+'px;transform:translateX('+tx+');font-size:10px;line-height:12px;font-weight:'+(isLast?"800":"600")+';color:'+(isLast?"var(--primary)":"var(--muted)")+';white-space:nowrap">'+esc(monthLabels[i])+'</span>';
+    }
+  });
+  return '<div style="position:relative;height:'+h+'px;margin:0 6px">'+svg+html+'</div>';
 }
 // 確定利益の累計をヒーロー表示するカード（資産価値レポート風・独自デザイン）
 function heroReportHTML(){
@@ -3424,7 +3470,7 @@ function heroReportHTML(){
     '<div class="hero-report__label">確定利益 合計（累計）</div>'+
     '<div class="hero-report__value tnum" title="'+esc(yen(totalConf))+'">'+esc(yenMan(totalConf))+'</div>'+
     '<div class="hero-report__delta '+deltaCls+'">'+deltaArrow+' '+esc(deltaText)+'</div>'+
-    '<div class="hero-report__chart">'+miniTrendSVG(cumSeries, months6.map(function(m){ return m.label+(m.isCurrent?"（今月）":""); }))+
+    '<div class="hero-report__chart">'+miniTrendSVG(cumSeries, months6.map(function(m){ return m.label; }))+
     '</div>'+
     '<div class="hero-report__sub">'+
       '<div class="stat-ic"><span class="stat-ic__badge">'+icon("yen")+'</span><div><span class="k">見込利益</span><span class="v" title="'+esc(yen(allK.estProfit))+'">'+esc(yenMan(allK.estProfit))+'</span></div></div>'+
@@ -3438,10 +3484,10 @@ function ViewDashboard(){
   var k = Calc.kpis(dashScope);
   var totalDeals = DB.deals().length;
 
-  // r149: 集計期間のタイルは「案件数」と「成約待ち」だけ
+  // r164: 集計期間のタイルは「成約待ち」と「成約済み」だけ（r149までは案件数と成約待ち）
   var pipeCards = [
-    { label:"案件数",   value:k.registered },
-    { label:"成約待ち", value:k.pending }
+    { label:"成約待ち", value:k.pending },
+    { label:"成約済み", value:k.wonNow }
   ];
 
   var html = "";
@@ -3560,7 +3606,7 @@ function ViewDeals(){
   function byDateDesc(key){
     return function(a,b){ return (b[key]||"") < (a[key]||"") ? -1 : (b[key]||"") > (a[key]||"") ? 1 : 0; };
   }
-  var filtered = deals.filter(function(d){ return d.status !== "won" && d.status !== "lost"; }).sort(byDateDesc("created_on"));
+  var filtered = deals.filter(function(d){ return d.status !== "won" && Calc.isLive(d); }).sort(byDateDesc("created_on"));
   var pendingCount = filtered.filter(function(d){ return d.status === "quote_submitted"; }).length;
   var wonDeals = deals.filter(function(d){ return d.status === "won"; }).sort(byDateDesc("won_on"));
 
@@ -4271,20 +4317,20 @@ function payTotals(deal){
 function extraCostsHTML(deal){
   var items = (deal.extra_costs || []).slice();
   var legacy = num(deal.cost_other) || 0;
-  var sum = Calc.extraCostTotal(deal);
+  var sum = Calc.extraIncomeTotal(deal);
   var rows = items.map(function(it){
     var v = num(it.amount);
     return '<button type="button" class="payrow" data-ec-edit="'+esc(it.id)+'">'+
       '<span class="payrow__body"><span class="payrow__label">'+esc(it.label || "（内容なし）")+'</span></span>'+
-      '<span class="payrow__amt" style="color:var(--text)">'+(v!=null ? yen(v) : "—")+'</span>'+
+      '<span class="payrow__amt">'+(v!=null ? "+"+yen(v) : "—")+'</span>'+
     '</button>';
   }).join("");
   return '<div class="field" style="margin-top:4px">'+
-    '<div class="row row--between" style="align-items:center"><span class="field__label" style="margin:0">追加費用（別途請求ぶん）</span>'+
-      (sum ? '<span class="muted" style="font-size:12.5px">合計 '+yen(sum)+'</span>' : '')+
+    '<div class="row row--between" style="align-items:center"><span class="field__label" style="margin:0">追加費用（別途請求・利益にプラス）</span>'+
+      (sum ? '<span style="font-size:12.5px;font-weight:700;color:var(--success)">合計 +'+yen(sum)+'</span>' : '')+
     '</div>'+
-    (items.length ? '<div class="paylist" style="margin-top:8px">'+rows+'</div>' : '<div class="field__hint" style="margin-top:4px">あとから出た費用（処分費の追加など）が分かり次第、ここに追加してください。自社・外注どちらの利益からも差引きます。</div>')+
-    (legacy ? '<div class="field__hint" style="margin-top:6px">旧データ分 '+yen(legacy)+' を含みます。</div>' : '')+
+    (items.length ? '<div class="paylist" style="margin-top:8px">'+rows+'</div>' : '<div class="field__hint" style="margin-top:4px">あとから別途請求できる費用（処分費の追加など）が分かり次第、ここに追加してください。自社・外注どちらの利益にもプラスされます。</div>')+
+    (legacy ? '<div class="field__hint" style="margin-top:6px">旧データの「その他原価」'+yen(legacy)+' は、原価として引いています。</div>' : '')+
     '<button type="button" class="btn btn--soft btn--sm" data-ec-add="1" style="margin-top:8px">'+icon("plus")+'追加費用を入れる</button>'+
   '</div>';
 }
@@ -4295,12 +4341,12 @@ function openExtraCostDialog(dealId, itemId){
   items.forEach(function(it){ if (it.id === itemId) editing = it; });
   var cur = editing || { label:"", amount:null };
   openDialog({
-    title: editing ? "追加費用を編集" : "追加費用を追加",
+    title: editing ? "追加費用を編集" : "追加費用を追加（別途請求）",
     confirmLabel: "保存",
     body:
       '<div class="stack">'+
-        fieldInput("内容","ec_label",cur.label,{placeholder:"例：追加の処分費・アスベスト調査費 など"})+
-        moneyField("金額","ec_amount",cur.amount)+
+        fieldInput("内容","ec_label",cur.label,{placeholder:"例：追加の処分費・地中のガラ撤去 など"})+
+        moneyField("請求する金額","ec_amount",cur.amount)+
         (editing ? '<button type="button" class="btn btn--danger-soft btn--sm" data-ec="del" style="margin-top:8px">この追加費用を削除</button>' : '')+
     '</div>',
     onMount:function(body){
@@ -4422,35 +4468,58 @@ function openPayItemDialog(dealId, itemId){
 // r157: 成約を押した直後に出る「次の準備」。解体予定日と、入金（提示金額）・支払（外注費）の予定をまとめて入れる。あとからでもOK
 function openWonSetupDialog(dealId){
   var deal = DB.deal(dealId); if (!deal) return;
-  var hasOut = num(deal.cost_outsource) !== null && num(deal.cost_outsource) > 0;
+  var mode0 = Calc.workMode(deal);   // "self" | "outsource"
   openDialog({
     title:"成約おめでとうございます",
-    desc:"続けて、解体予定日とお金の予定を入れておくと、資金繰りに反映されます。あとからでも入れられます。",
+    desc:"続けて、施工のやり方と、解体予定日・お金の予定を入れておくと、利益と資金繰りに反映されます。あとからでも入れられます。",
     confirmLabel:"保存",
     cancelLabel:"あとで",
     body:
       '<div class="stack">'+
+        '<div class="field"><span class="field__label">施工方法</span>'+
+          '<div class="segmented" data-wm="1" style="margin-top:6px">'+
+            '<button type="button" class="choice'+(mode0==="self"?" is-on":"")+'" data-val="自社で施工">自社で施工</button>'+
+            '<button type="button" class="choice'+(mode0==="outsource"?" is-on":"")+'" data-val="外注に出す">外注に出す</button>'+
+          '</div></div>'+
         dateField("解体予定日","w_demo",deal.demo_date || "",{hint:false})+
         '<div class="form-grid-2" style="gap:9px">'+
           dateField("入金の予定日","w_in_due","",{hint:false})+
           moneyField("入金額","w_in_amt",deal.amount_presented,{hint:false})+
-          (hasOut ? dateField("支払の予定日","w_out_due","",{hint:false})+moneyField("外注への支払額","w_out_amt",deal.cost_outsource,{hint:false}) : '')+
+        '</div>'+
+        '<div class="form-grid-2" id="wOutBox" style="gap:9px"'+(mode0==="outsource"?"":" hidden")+'>'+
+          dateField("支払の予定日","w_out_due","",{hint:false})+
+          moneyField("外注への支払額","w_out_amt",deal.cost_outsource,{hint:false})+
         '</div>'+
       '</div>',
-    onMount:function(body){ wireMoneyFields(body); wireDateFields(body); },
+    onMount:function(body){
+      wireMoneyFields(body); wireDateFields(body);
+      body.querySelectorAll('[data-wm] .choice').forEach(function(b){
+        b.onclick = function(){
+          body.querySelectorAll('[data-wm] .choice').forEach(function(x){ x.classList.remove("is-on"); });
+          b.classList.add("is-on");
+          var box = body.querySelector("#wOutBox");
+          if (box) box.hidden = b.getAttribute("data-val") !== "外注に出す";
+        };
+      });
+    },
     onConfirm:function(body){
       function val(n){ var el = body.querySelector('[data-field="'+n+'"]'); return el ? el.value : ""; }
       var d = DB.deal(dealId); if (!d) return;
-      var patch = {};
+      var on = body.querySelector('[data-wm] .choice.is-on');
+      var mode = on ? on.getAttribute("data-val") : (mode0 === "outsource" ? "外注に出す" : "自社で施工");
+      var patch = { work_mode: mode };
       var demo = val("w_demo");
       if (demo) patch.demo_date = demo;
       var items = (d.pay_items || []).slice();
       var inAmt = num(val("w_in_amt")), inDue = val("w_in_due");
       if (inAmt && inDue) items.push({ id:uid(), dir:"in", label:"入金", amount:inAmt, due:inDue, done:false, done_on:null });
-      var outAmt = num(val("w_out_amt")), outDue = val("w_out_due");
-      if (outAmt && outDue) items.push({ id:uid(), dir:"out", label:"外注への支払", amount:outAmt, due:outDue, done:false, done_on:null });
+      if (mode === "外注に出す"){
+        var outAmt = num(val("w_out_amt")), outDue = val("w_out_due");
+        if (outAmt && outDue) items.push({ id:uid(), dir:"out", label:"外注への支払", amount:outAmt, due:outDue, done:false, done_on:null });
+        if (outAmt && num(d.cost_outsource) === null) patch.cost_outsource = outAmt;   // 外注費が未入力なら、ここで入れた額を外注費にする
+      }
       if (items.length !== (d.pay_items || []).length) patch.pay_items = items;
-      if (Object.keys(patch).length){ DB.updateDeal(dealId, patch); toast("保存しました"); render(); }
+      DB.updateDeal(dealId, patch); toast("保存しました"); render();
     }
   });
 }
@@ -4535,16 +4604,21 @@ function ViewCashflow(){
     running += mo.net;
     mo.bal = running;
   });
-  var lastBal = cf.months.length ? cf.months[Math.min(2, cf.months.length-1)].bal : null;   // 3ヶ月目の月末
+  // r166: 大きい数字は「今の現金」「これから入るお金」「これから払うお金」の3つ（登録済みで、まだ「済」にしていない予定の合計。期日が過ぎたものも含む）
+  var totIn = 0, totOut = 0;
+  cf.overdue.forEach(function(r){ if (r.it.dir === "out") totOut += r.v; else totIn += r.v; });
+  cf.months.forEach(function(mo){ totIn += mo.inSum; totOut += mo.outSum; });
+  totIn += cf.later.inSum; totOut += cf.later.outSum;
   var minBal = null;
   cf.months.forEach(function(mo){ if (minBal===null || mo.bal < minBal) minBal = mo.bal; });
   var danger = start != null && minBal !== null && minBal < 0;
 
   var html =
     '<div class="page-head only-desktop"><div><h1>資金繰り</h1></div></div>'+
-    '<div class="stats stats--hero" style="margin-bottom:10px">'+
-      '<div class="stat stat--hero" title="'+esc(yen(start))+'"><div class="stat__label">今の現金</div><div class="stat__value tnum">'+(start==null?"—":esc(yenMan(start)))+'</div></div>'+
-      '<div class="stat stat--hero '+(danger?"":"stat--accent")+'" title="'+esc(yen(lastBal))+'"><div class="stat__label">3ヶ月後の見込み</div><div class="stat__value tnum"'+(danger?' style="color:var(--danger)"':'')+'>'+(start==null||lastBal===null?"—":esc(yenMan(lastBal)))+'</div></div>'+
+    '<div class="stats stats--compact" style="margin-bottom:10px;grid-template-columns:repeat(3,minmax(0,1fr))">'+
+      '<div class="stat stat--sm" title="'+esc(yen(start))+'"><div class="stat__label">今の現金</div><div class="stat__value tnum">'+(start==null?"—":esc(yenMan(start)))+'</div></div>'+
+      '<div class="stat stat--sm stat--good" title="'+esc(yen(totIn))+'"><div class="stat__label">これから入るお金</div><div class="stat__value tnum">'+esc(yenMan(totIn))+'</div></div>'+
+      '<div class="stat stat--sm" title="'+esc(yen(totOut))+'"><div class="stat__label">これから払うお金</div><div class="stat__value tnum" style="color:var(--danger)">'+esc(yenMan(totOut))+'</div></div>'+
     '</div>'+
     '<div class="card" style="padding:10px 12px"><div class="form-grid-2" style="gap:9px">'+
       moneyField("通帳の残高","cash_bank",s.cash_bank,{hint:false})+
@@ -4907,7 +4981,7 @@ function ViewDealNew(){
           '<div class="profit-hero__rate" id="mpRateChip"><span id="mpRate">—</span><span class="muted" style="color:inherit;opacity:.75">利益率</span></div>'+
         '</div>'+
         '<div class="profit-out" id="profit2OutBox" hidden>'+
-          '<span class="k">外注に出す場合</span>'+
+          '<span class="k" id="mpAltLabel">外注に出す場合</span>'+
           '<span class="v" id="mpProfitOut">—</span>'+
           '<span class="r" id="mpRateOut">—</span>'+
         '</div>'+
@@ -5011,7 +5085,8 @@ function ViewDealNew(){
         // 金額管理（自社 / 外注 の利益をその場で計算。案件はまだ無いのでDBには保存しない）
         function refreshProfit(){
           var base = { amount_presented:num(v("amount_presented")), cost_construction:num(v("cost_construction")), cost_outsource:num(v("cost_outsource")) };
-          var p2 = Calc.profit(base), pO2 = Calc.profitOutsource(base);
+          var p2 = Calc.profit(base), pO2 = Calc.profitAlt(base);
+          var altLbl0 = root.querySelector("#mpAltLabel"); if (altLbl0) altLbl0.textContent = pO2.label;
           var mp = root.querySelector("#mpProfit");
           if (mp){ mp.textContent = p2.profit===null ? "—" : yen(p2.profit); mp.style.color = (p2.profit!==null&&p2.profit<0)?"var(--danger)":"var(--text)"; }
           var mr = root.querySelector("#mpRate");
@@ -5022,9 +5097,8 @@ function ViewDealNew(){
           if (mpo){ mpo.textContent = pO2.profit===null ? "—" : yen(pO2.profit); mpo.style.color = (pO2.profit!==null&&pO2.profit<0)?"var(--danger)":"var(--text)"; }
           var mro = root.querySelector("#mpRateOut");
           if (mro) mro.textContent = pO2.rate===null ? "—" : pct(pO2.rate,1);
-          var hasOut = base.cost_outsource !== null;
           var outBox = root.querySelector("#profit2OutBox");
-          if (outBox) outBox.hidden = !hasOut;
+          if (outBox) outBox.hidden = !pO2.has;
         }
         ["amount_presented","cost_construction","cost_outsource"].forEach(function(n){
           var el = root.querySelector('[data-field="'+n+'"]');
@@ -5102,11 +5176,12 @@ function ViewDealDetail(id){
     '</div></div>';
 
   // Money panel（自社で受ける場合 / 外注に出す場合 の利益を並べて表示・r133で折りたたみ式に）
-  var prO = Calc.profitOutsource(deal);
+  var prO = Calc.profitAlt(deal);
   html += '<div class="disclosure" id="moneyDisc">'+
     '<button type="button" class="disclosure__btn" id="moneyToggle"><span>金額管理　<span class="muted" id="mpSummary" style="color:'+(pr.profit!==null&&pr.profit<0?"var(--danger)":"var(--success)")+'">見込利益 '+yen(pr.profit)+'</span></span>'+icon("chevron","chev")+'</button>'+
     '<div class="disclosure__body">'+
-    '<div class="form-grid-2">'+
+    fieldSegment("施工方法（この案件）","work_mode",["自社で施工","外注に出す"], Calc.workMode(deal)==="outsource" ? "外注に出す" : "自社で施工")+
+    '<div class="form-grid-2" style="margin-top:8px">'+
       moneyField("提示金額","amount_presented",deal.amount_presented,{hint:false})+
       moneyField("施工原価（自社でやる時）","cost_construction",deal.cost_construction,{hint:false})+
       moneyField("外注費（協力会社に払う額）","cost_outsource",deal.cost_outsource,{hint:false})+
@@ -5118,8 +5193,8 @@ function ViewDealDetail(id){
       '<div class="profit-hero__value tnum" id="mpProfit" style="color:'+(pr.profit!==null&&pr.profit<0?"var(--danger)":"var(--text)")+'">'+yen(pr.profit)+'</div>'+
       '<div class="profit-hero__rate" id="mpRateChip" style="color:'+rateColor(pr.rate,pr.profit)+';background:color-mix(in srgb,'+rateColor(pr.rate,pr.profit)+' 14%,transparent)"><span id="mpRate">'+pct(pr.rate,1)+'</span><span class="muted" style="color:inherit;opacity:.75">利益率</span></div>'+
     '</div>'+
-    '<div class="profit-out" id="profit2OutBox"'+(num(deal.cost_outsource)===null?' hidden':'')+'>'+
-      '<span class="k">外注に出す場合</span>'+
+    '<div class="profit-out" id="profit2OutBox"'+(prO.has?'':' hidden')+'>'+
+      '<span class="k" id="mpAltLabel">'+esc(prO.label)+'</span>'+
       '<span class="v" id="mpProfitOut" style="color:'+(prO.profit!==null&&prO.profit<0?"var(--danger)":"var(--text)")+'">'+yen(prO.profit)+'</span>'+
       '<span class="r" id="mpRateOut">'+pct(prO.rate,1)+'</span>'+
     '</div>'+
@@ -5159,7 +5234,8 @@ function ViewDealDetail(id){
           if (color) el.style.color = color;
           if (el.textContent !== prev) flashValue(el);
         }
-        var p2 = Calc.profit(d2), pO2 = Calc.profitOutsource(d2);
+        var p2 = Calc.profit(d2), pO2 = Calc.profitAlt(d2);
+        var altLbl = root.querySelector("#mpAltLabel"); if (altLbl) altLbl.textContent = pO2.label;
         paintVal(root.querySelector("#mpProfit"), yen(p2.profit), p2.profit!==null&&p2.profit<0 ? "var(--danger)" : "var(--text)");
         paintVal(root.querySelector("#mpRate"), pct(p2.rate,1));
         var rc = rateColor(p2.rate, p2.profit);
@@ -5168,9 +5244,8 @@ function ViewDealDetail(id){
         paintVal(root.querySelector("#mpProfitOut"), yen(pO2.profit), pO2.profit!==null&&pO2.profit<0 ? "var(--danger)" : "var(--text)");
         paintVal(root.querySelector("#mpRateOut"), pct(pO2.rate,1));
         paintVal(root.querySelector("#mpSummary"), "見込利益 "+yen(p2.profit), p2.profit!==null&&p2.profit<0 ? "var(--danger)" : "var(--success)");
-        var hasOut2 = num(d2.cost_outsource) !== null;
         var outBox2 = root.querySelector("#profit2OutBox");
-        if (outBox2) outBox2.hidden = !hasOut2;
+        if (outBox2) outBox2.hidden = !pO2.has;
         toast("保存しました");
       }
       autoFields.forEach(function(el){ el.addEventListener("change", function(){ saveField(el); }); });
@@ -5352,11 +5427,11 @@ function ViewProfit(){
   var sumEst = 0, sumConf = 0;
   deals.forEach(function(d){
     var p = Calc.profit(d);
-    if (Calc.isActive(d) && p.profit!==null) sumEst += p.profit;
+    if (Calc.isActive(d) && Calc.isLive(d) && p.profit!==null) sumEst += p.profit;
     if (d.status === "won" && p.profit!==null) sumConf += p.profit;
   });
   var list = deals.filter(function(d){
-    return profitFilter === "won" ? d.status === "won" : Calc.isActive(d);
+    return profitFilter === "won" ? d.status === "won" : (Calc.isActive(d) && Calc.isLive(d));
   }).sort(function(a,b){
     var pa = Calc.profit(a).profit, pb = Calc.profit(b).profit;
     return (pb==null ? -1e15 : pb) - (pa==null ? -1e15 : pa);
